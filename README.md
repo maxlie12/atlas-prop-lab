@@ -1,5 +1,7 @@
 # Atlas Prop Lab
 
+Visual asset pack (draft): [Meshy queue](dist/meshy-pack.html) and [workflow](docs/meshy-visual-pack.md). Concept prompts and manual budget only; no generated assets or change to hardware readiness.
+
 Atlas Prop Lab is a mobile friendly design and simulation workspace for the physical ESP32 props used by Project Atlas.
 
 Revision 0.15 adds a **teardown mode** to every prop's 3D twin ([docs/teardown.md](docs/teardown.md)):
