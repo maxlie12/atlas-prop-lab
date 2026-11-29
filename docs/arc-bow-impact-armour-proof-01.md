@@ -25,4 +25,4 @@ Automated checks prove structure and deterministic logic only. They do not prove
 
 ## Lowest-cost physical gate
 
-Buy only one controller, one Hall sensor and magnet, one emitter/receiver pair, one short LED segment, USB power, wire, and cardboard/EVA for a three-zone bib. Run the bench and wearable tests in `dist/downloads/arc-bow-impact-armour-handoff.md` before final CAD, enclosures, or production printing.
+Use the current two-controller USB bench kit in hardware-gate-01.md and dist/physical-kit.js: two ESP32-S3 boards, one Hall sensor and magnet, the reference emitter/driver and receiver/filter sets, data cables, prototyping materials and a meter. Start with one receiver only after inspection; use three for coverage. Feedback LED and garment fit are later steps, not required for the initial USB link. Run the bench and wearable tests in `dist/downloads/arc-bow-impact-armour-handoff.md` before final CAD, enclosures, or production printing.

@@ -1,0 +1,8 @@
+# Gate 01 inventory and drawing reconciliation — 2026-11-29
+
+- Owner photo evidence (prior conversation, not stored in this repository): two ESP32-S3 DevKit-style boards and three IR receivers. Exact SKU, pinout, voltage and functional evidence remain unknown. Other quantities unknown; zero initial quantity is a planning placeholder, not proof of absence. No personal photos or receipts committed.
+- Source of quantities: dist/physical-kit.js (8 buy-now groups + defer); docs/hardware-gate-01.md and dist/gate01-assembly.js. Break out grouped kit items in dist/downloads/gate01-inventory.json for editable quantities; two data cables/two breadboards are practical planning quantities, not supplier commitments. Emitter count 2 including spare per current kit, not the older shopping suggestion of 3. A kit may cover several rows: check contents before buying duplicates.
+- Inventory page links to original BOM, wiring, 25-step guide, existing concept drawing and Meshy queue; persists owner declarations locally; export JSON for handoff. Identity check is self-reported, not electrical verification. No purchase automatically triggers any safety gate.
+- Current drawings and mesh remain concept only. Existing physical geometry, pin assignments, firmware, calibration, teardown and game contract unchanged. Measure actual received components before updating CAD. No battery, PCB, production shells or field use yet.
+- Corrected outdated single-controller statement in proof doc and deferred battery voltage in USB handoff. Full kit estimate remains full kit, not a quote for missing items.
+- Meshy access/balance not available; no credit consumed and no new GLB. Keep concept-only visual queue subordinate to physical proof. No new generation or external purchase.

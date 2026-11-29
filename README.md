@@ -1,5 +1,7 @@
 # Atlas Prop Lab
 
+Gate 01 inventory (draft): [inventory page](dist/inventory.html) and [audit](docs/gate01-inventory-audit.md). Owner photo: two DevKit-style ESP32-S3 boards and three IR receivers, exact identity unverified; all other ownership unknown. No electrical or hardware gate auto-passed.
+
 Visual asset pack (draft): [Meshy queue](dist/meshy-pack.html) and [workflow](docs/meshy-visual-pack.md). Concept prompts and manual budget only; no generated assets or change to hardware readiness.
 
 Atlas Prop Lab is a mobile friendly design and simulation workspace for the physical ESP32 props used by Project Atlas.

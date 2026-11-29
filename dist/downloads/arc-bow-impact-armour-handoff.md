@@ -14,14 +14,14 @@ This pack is a prototype handoff, not a manufacturing release or field certifica
 
 ## What must be physically proven
 
-- [ ] Confirm the exact ESP32-S3 board variant and photograph its pin labels.
+- [ ] Confirm both exact ESP32-S3 board variants and photograph their pin labels.
 - [ ] Select one IR emitter/receiver pair; record wavelength, carrier, voltage, and current.
 - [ ] Run 100 Hall-sensor draw/release cycles and count missing or duplicate FIRE events.
 - [ ] Run 100 coded hit packets under indoor event lighting.
 - [ ] Test direct, angled, partly covered, and out-of-range shots.
 - [ ] Confirm one shot ID can apply damage no more than once.
 - [ ] Wear the bib on the smallest and largest intended user; record fit and exposed receiver area.
-- [ ] Run for 30 minutes; measure heat, battery voltage, disconnects, and latency.
+- [ ] Run for 30 minutes; measure heat, USB supply stability, disconnects, and latency; battery testing is deferred.
 - [ ] Measure bought boards and connectors before editing final CAD cavities.
 
 ## Release rule
