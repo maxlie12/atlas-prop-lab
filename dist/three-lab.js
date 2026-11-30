@@ -319,6 +319,8 @@ function startThreeLab(THREE, OrbitControls) {
   const propPlatform = new THREE.Mesh(new THREE.CylinderGeometry(3.6, 3.9, .25, 64), material(0x0c2027, .2));
   propPlatform.position.y = -3.35; propPlatform.receiveShadow = true; propWorld.scene.add(propPlatform);
   const propGrid = new THREE.GridHelper(8, 16, 0x16a6c9, 0x17303a); propGrid.position.y = -3.21; propWorld.scene.add(propGrid);
+  const studio=window.AtlasPropStudio(THREE,propWorld,propRoot);
+  let studioActive=false;
   const initialHeight = Number($("#playerHeight")?.value || 168);
   let currentProp = "guardian", propModel, selectedKey = null, currentAssemblyStep = 0, guardianDiameter = Math.round(Math.max(45, Math.min(55, initialHeight * .3)));
   let twinStateByProp = {};
@@ -326,6 +328,29 @@ function startThreeLab(THREE, OrbitControls) {
   const teardown = { active: false, step: 0, tweens: [], focus: [], label: null, flight: null };
   try { twinStateByProp = JSON.parse(localStorage.getItem("atlas-twin-state-v1") || "{}"); } catch { twinStateByProp = {}; }
   const selectedByProp = Object.fromEntries(Object.entries(twinStateByProp).map(([prop, value]) => [prop, value?.selectedKey]).filter(([, key]) => key));
+
+  function studioLabels(){
+    const vi=isVi(); $("#studioProduct").textContent=vi?"Studio · Ngoại hình":"Studio · Product";
+    $("#studioEngineering").textContent=vi?"Kỹ thuật":"Engineering";
+    $("#studioRotateLabel").textContent=vi?"Tự xoay":"Auto rotate";
+    $("#studioFxLabel").textContent=vi?"Hiệu ứng sáng":"Light effects";
+    $("#studioNote").textContent=vi?"Ngoại hình concept · không phải CAD chế tạo":"Visual concept · not manufacturing CAD";
+    $("#studioProduct").setAttribute("aria-pressed",String(studioActive));
+    $("#studioEngineering").setAttribute("aria-pressed",String(!studioActive));
+    $("#studioOptions").hidden=!studioActive;
+  }
+  function setStudio(value){
+    if(!propModel||value&&teardown.active)return;
+    studioActive=value;propModel.visible=!value;propGrid.visible=!value;
+    studio.setActive(value,propModel,currentProp);
+    studioLabels();
+  }
+  $("#studioProduct").addEventListener("click",()=>setStudio(true));
+  $("#studioEngineering").addEventListener("click",()=>setStudio(false));
+  $("#studioRotate").checked=studio.rotate;$("#studioFx").checked=studio.fx;
+  $("#studioRotate").addEventListener("change",e=>studio.setRotate(e.target.checked));
+  $("#studioFx").addEventListener("change",e=>studio.setFx(e.target.checked));
+  studioLabels();
 
   function persistTwinState() {
     twinStateByProp[currentProp] = {
@@ -447,6 +472,7 @@ function startThreeLab(THREE, OrbitControls) {
     else selectPart(selectedKey, { autoReveal: false });
     teardown.active = false; teardown.tweens = []; teardown.focus = [];
     applyTeardown({ animate: false });
+    if(studioActive)setStudio(true);
   }
   function applyGuidedStep(prop, step) {
     currentAssemblyStep = Number(step || 0);
@@ -459,10 +485,11 @@ function startThreeLab(THREE, OrbitControls) {
     $("#explodeRange").value = currentAssemblyStep === 0 ? "22" : currentAssemblyStep === 7 ? "0" : "48";
     updateExplode(); selectPart(key);
   }
-  $("#explodeRange").addEventListener("input", updateExplode);
-  $("#electronicsLayerToggle").addEventListener("change", updateElectronicLayer);
-  $("#syncTwinToggle").addEventListener("change", () => { persistTwinState(); applyGuidedStep(currentProp, currentAssemblyStep); });
+  $("#explodeRange").addEventListener("input",()=>{if(studioActive)setStudio(false);updateExplode();});
+  $("#electronicsLayerToggle").addEventListener("change",()=>{if(studioActive)setStudio(false);updateElectronicLayer();});
+  $("#syncTwinToggle").addEventListener("change", () => { if(studioActive)setStudio(false);persistTwinState(); applyGuidedStep(currentProp, currentAssemblyStep); });
   function selectPartManually(key) {
+    if(studioActive)setStudio(false);
     $("#syncTwinToggle").checked = false;
     selectPart(key);
   }
@@ -473,7 +500,7 @@ function startThreeLab(THREE, OrbitControls) {
   propWorld.renderer.domElement.addEventListener("pointerup", event => {
     const moved = pointerStart ? Math.hypot(event.clientX - pointerStart[0], event.clientY - pointerStart[1]) : 0;
     pointerStart = null;
-    if (moved > 6) return;
+    if (moved > 6 || studioActive) return;
     const rect = propWorld.renderer.domElement.getBoundingClientRect();
     propPointer.set((event.clientX - rect.left) / rect.width * 2 - 1, -((event.clientY - rect.top) / rect.height) * 2 + 1);
     propRaycaster.setFromCamera(propPointer, propWorld.camera);
@@ -543,6 +570,7 @@ function startThreeLab(THREE, OrbitControls) {
     const steps = teardownSteps();
     const wasActive = teardown.active;
     teardown.active = Boolean(propModel && state?.active && state.prop === currentProp && steps.length);
+    if(teardown.active&&studioActive)setStudio(false);
     propRoot.classList.toggle("is-teardown", teardown.active);
     $("#explodeRange").disabled = teardown.active;
     if (!teardown.active) {
@@ -608,6 +636,7 @@ function startThreeLab(THREE, OrbitControls) {
     pick: id => window.dispatchEvent(new CustomEvent("atlas-teardown-pick", { detail: { prop: currentProp, id } }))
   });
   $("#threePropLoading")?.remove(); rebuildProp($("#roleSelect")?.value || "guardian");
+  if(new URLSearchParams(location.search).get("studio")==="1")setStudio(true);
 
   // ---------------------------------------------------------------------------
   // Gameplay arena: the six roster characters as rigged figures holding the same procedural prop
@@ -990,8 +1019,8 @@ function startThreeLab(THREE, OrbitControls) {
     if (detail.prop && detail.prop !== currentProp) rebuildProp(detail.prop);
     if (detail.modelKey && modelKeys().includes(detail.modelKey)) selectPartManually(detail.modelKey);
   });
-  window.addEventListener("atlas-language-change", () => { refreshPropLabels(); drawTags(); });
-  window.addEventListener("atlas-guided-step-change", event => applyGuidedStep(event.detail?.prop, event.detail?.step));
+  window.addEventListener("atlas-language-change", () => { refreshPropLabels(); studioLabels(); drawTags(); });
+  window.addEventListener("atlas-guided-step-change", event => {if(studioActive)setStudio(false);applyGuidedStep(event.detail?.prop, event.detail?.step);});
   window.addEventListener("atlas-guardian-fit-change", event => {
     guardianDiameter = Number(event.detail?.diameterCm || 50);
     if (currentProp === "guardian" && propModel) propModel.scale.setScalar(guardianDiameter / 50);
@@ -1039,7 +1068,8 @@ function startThreeLab(THREE, OrbitControls) {
     requestAnimationFrame(animate);
     const rawDelta = lastFrameAt === undefined ? 0 : Math.max(0, (now - lastFrameAt) / 1000); lastFrameAt = now; arenaTime += Math.min(rawDelta, .25);
     const delta = Math.min(rawDelta, .05); const effectDelta = Math.min(rawDelta, .25);
-    if (!teardown.active) propModel?.rotateY(.0012);
+    if (!teardown.active&&!studioActive) propModel?.rotateY(.0012);
+    studio.tick(now,delta,propModel);
     animateTeardown(now);
     effects = effects.filter(effect => {
       effect.age += effectDelta; const t = Math.min(1, Math.max(0, effect.age / effect.duration)); effect.update(t);
