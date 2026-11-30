@@ -320,7 +320,7 @@ function startThreeLab(THREE, OrbitControls) {
   propPlatform.position.y = -3.35; propPlatform.receiveShadow = true; propWorld.scene.add(propPlatform);
   const propGrid = new THREE.GridHelper(8, 16, 0x16a6c9, 0x17303a); propGrid.position.y = -3.21; propWorld.scene.add(propGrid);
   const studio=window.AtlasPropStudio(THREE,propWorld,propRoot);
-  let studioActive=false;
+  let studioActive=false, studioVariant=null;
   const initialHeight = Number($("#playerHeight")?.value || 168);
   let currentProp = "guardian", propModel, selectedKey = null, currentAssemblyStep = 0, guardianDiameter = Math.round(Math.max(45, Math.min(55, initialHeight * .3)));
   let twinStateByProp = {};
@@ -339,24 +339,39 @@ function startThreeLab(THREE, OrbitControls) {
     $("#studioEngineering").setAttribute("aria-pressed",String(!studioActive));
     $("#studioOptions").hidden=!studioActive;
     $("#studioRoleLabel").textContent=vi?"Chọn đạo cụ":"Choose a prop";
-    $("#studioRole").value=currentProp;
-    for(const option of $("#studioRole").options)option.textContent=option.value==="boss"?(vi?"Dark Knight + giáp":"Dark Knight + armour"):names[option.value][vi?1:0];
+    const armourOnly=studioActive&&studioVariant==="armour";
+    $("#studioRole").value=armourOnly?"armour":currentProp;
+    $("#studioArmourControls").hidden=!armourOnly;
+    $("#studioZoneLabel").textContent=vi?"Vùng sáng minh họa":"Visual feedback zone";
+    $("#studioZone").options[0].textContent=vi?"Cả ba vùng":"All three zones";
+    $("#studioZone").options[1].textContent=vi?"Vai trái":"Left shoulder";
+    $("#studioZone").options[2].textContent=vi?"Ngực":"Chest";
+    $("#studioZone").options[3].textContent=vi?"Vai phải":"Right shoulder";
+    $("#studioArmourNote").textContent=vi?"Giáp dùng chung Hero / Boss · mô phỏng ánh sáng, không phải kết quả test cảm biến.":"Shared Hero / Boss armour · simulated lights, not sensor test results.";
+    $("#twinPropName").textContent=armourOnly?"Impact Armour":names[currentProp][vi?1:0];
+    $("#twin-title").textContent=armourOnly?(vi?"Impact Armour · Giáp dùng chung":"Impact Armour · Shared vest"):names[currentProp][vi?1:0]+(vi?" · mô hình lắp 3D":" · 3D assembly model");
+    for(const option of $("#studioRole").options)option.textContent=option.value==="armour"?(vi?"Impact Armour · Giáp":"Impact Armour"):option.value==="boss"?(vi?"Dark Knight + giáp":"Dark Knight + armour"):names[option.value][vi?1:0];
   }
   function setStudio(value){
     if(!propModel||value&&teardown.active)return;
     studioActive=value;propModel.visible=!value;propGrid.visible=!value;
-    studio.setActive(value,propModel,currentProp);
+    studio.setActive(value,propModel,value&&studioVariant==="armour"?"armour":currentProp);
     studioLabels();
   }
   function openStudioRole(role){
-    if(!Object.hasOwn(builders,role))return;
+    if(role!=="armour"&&!Object.hasOwn(builders,role))return;
+    const variant=role==="armour"?"armour":null;
+    if(variant)role="boss";
     if(window.AtlasTeardown?.state()?.active)window.AtlasTeardown.setActive(false);
     const select=$("#roleSelect");
     if(select.value!==role){select.value=role;select.dispatchEvent(new Event("change",{bubbles:true}));}
     if(currentProp!==role)rebuildProp(role);
+    studioVariant=variant;
+    $("#studioZone").value="all";studio.setZone("all");
     setStudio(true);
   }
   $("#studioRole").addEventListener("change",e=>openStudioRole(e.target.value));
+  $("#studioZone").addEventListener("change",e=>studio.setZone(e.target.value));
   $("#studioProduct").addEventListener("click",()=>setStudio(true));
   $("#studioEngineering").addEventListener("click",()=>setStudio(false));
   $("#studioRotate").checked=studio.rotate;$("#studioFx").checked=studio.fx;
@@ -469,6 +484,7 @@ function startThreeLab(THREE, OrbitControls) {
       return;
     }
     currentProp = prop;
+    studioVariant=null;
     if (propModel) propWorld.scene.remove(propModel);
     propModel = builders[prop](palette[prop]);
     if (prop === "guardian") propModel.scale.setScalar(guardianDiameter / 50);
@@ -1055,7 +1071,7 @@ function startThreeLab(THREE, OrbitControls) {
   }
 
   const studioQuery=new URLSearchParams(location.search);
-  if(studioQuery.get("studio")==="1")openStudioRole(Object.hasOwn(builders,studioQuery.get("role"))?studioQuery.get("role"):currentProp);
+  if(studioQuery.get("studio")==="1")openStudioRole(studioQuery.get("role")==="armour"||Object.hasOwn(builders,studioQuery.get("role"))?studioQuery.get("role"):currentProp);
   function animateCharacters(delta) {
     const time = arenaTime;
     Object.values(characters).forEach(rig => {

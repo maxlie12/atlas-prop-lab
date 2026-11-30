@@ -2,11 +2,11 @@
 window.AtlasPropStudio = function (THREE, world, root) {
   const scene=world.scene, renderer=world.renderer;
   const group=new THREE.Group(); group.visible=false; scene.add(group);
-  let model=null, role=null, active=false, rotate=true, fx=true, env=null, grain=null, glowMap=null, priorCamera=null;
+  let zone="all", model=null, role=null, active=false, rotate=true, fx=true, env=null, grain=null, glowMap=null, priorCamera=null;
   const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   rotate=!reduced; fx=!reduced;
   const gold=0xb98950, graphite=0x28313b;
-  const accents={guardian:0xffb34e,warrior:0x58d6ef,archer:0x45e2dd,assassin:0x9c80ed,mage:0x53b9ff,boss:0xf0857d};
+  const accents={guardian:0xffb34e,warrior:0x58d6ef,archer:0x45e2dd,assassin:0x9c80ed,mage:0x53b9ff,boss:0xf0857d,armour:0xffb34e};
   const lamps=new THREE.Group(); lamps.visible=false; scene.add(lamps);
   function lamp(c,intensity,x,y,z){const l=new THREE.DirectionalLight(c,intensity);l.position.set(x,y,z);lamps.add(l);}
   lamp(0xffdfb4,2.3,-4,5,5);lamp(0xb9e1ff,2,4,2,-4);lamp(0xffffff,.7,0,5,1);
@@ -27,9 +27,9 @@ window.AtlasPropStudio = function (THREE, world, root) {
   function clear(){group.clear();for(const g of ownedGeometries)g.dispose();for(const m of ownedMaterials)m.dispose();ownedGeometries.clear();ownedMaterials.clear();glows.length=0;model=null;}
   function material(color,metalness=.35,roughness=.43){const m=new THREE.MeshPhysicalMaterial({color,metalness,roughness,clearcoat:.16});ownedMaterials.add(m);return m;}
   function decorative(geometry,mat,x,y,z){ownedGeometries.add(geometry);const m=new THREE.Mesh(geometry,mat);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;model.add(m);return m;}
-  function halo(position,color,size){
+  function halo(position,color,size,zoneId){
     const mat=new THREE.SpriteMaterial({map:glowMap,color,transparent:true,opacity:.32,depthWrite:false,blending:THREE.AdditiveBlending});ownedMaterials.add(mat);
-    const sprite=new THREE.Sprite(mat);sprite.position.copy(position);sprite.scale.set(size,size,1);model.add(sprite);glows.push(sprite);
+    const sprite=new THREE.Sprite(mat);sprite.position.copy(position);sprite.scale.set(size,size,1);model.add(sprite);sprite.userData.feedbackZone=zoneId;glows.push(sprite);
   }
   function build(source,nextRole){
     clear();role=nextRole;if(!source)return;setupTextures();
@@ -38,6 +38,7 @@ window.AtlasPropStudio = function (THREE, world, root) {
     for(const original of source.children){
       if(!original.isMesh)continue;
       const d=original.userData,key=d.partKey;
+      if(role==="armour"&&!String(d.td||"").startsWith("armour-"))continue;
       // Hide internal electronics, but retain LEDs and external decorative feedback.
       if(d.electronic&&key!=="light"&&!d.feedbackZone)continue;
       const m=original.material.clone();ownedMaterials.add(m);
@@ -45,15 +46,21 @@ window.AtlasPropStudio = function (THREE, world, root) {
       mesh.castShadow=true;mesh.receiveShadow=true;model.add(mesh);
       m.opacity=d.baseOpacity??1;m.transparent=Boolean(d.baseTransparent);m.depthWrite=d.baseDepthWrite??true;
       m.emissive?.setHex(d.baseEmissive||0);m.emissiveIntensity=d.baseEmissiveIntensity||0;
-      if(key==="light"||d.feedbackZone){
-        if(d.electronic||d.feedbackZone){m.color.setHex(tint);m.emissive?.setHex(tint);m.emissiveIntensity=2.5;m.roughness=.26;mesh.geometry.computeBoundingBox();const p=mesh.geometry.boundingBox.getCenter(new THREE.Vector3());mesh.updateMatrix();p.applyMatrix4(mesh.matrix);halo(p,tint,role==="mage"?.95:.48);}
-        else {m.roughness=.38;}
+      if(key==="light"||d.feedbackZone||d.td==="armour-led"){
+        if(d.electronic||d.feedbackZone){m.color.setHex(tint);m.emissive?.setHex(tint);m.emissiveIntensity=2.5;m.roughness=.26;mesh.geometry.computeBoundingBox();const p=mesh.geometry.boundingBox.getCenter(new THREE.Vector3());mesh.updateMatrix();p.applyMatrix4(mesh.matrix);mesh.userData.feedbackZone=d.feedbackZone;halo(p,tint,role==="mage"?.95:.48,d.feedbackZone);}
+        else {m.roughness=.38;if(d.td==="armour-led"){m.color.setHex(0xffe1b4);m.opacity=.28;}}
       }else{
         const trim=m.metalness>=.3||original.geometry.type==="TorusGeometry";
         const roleBody={guardian:graphite,archer:0x263d43,warrior:0x343e4b,assassin:0x302a40,mage:0x263b3d,boss:0x382e36};
         m.color.setHex(trim?gold:roleBody[role]||graphite);m.metalness=trim?.58:.13;m.roughness=trim?.32:.72;m.clearcoat=trim?.22:.07;m.bumpMap=grain;m.bumpScale=trim?.018:.035;
       }
       m.needsUpdate=true;
+    }
+    if(role==="armour"){
+      // Centre the isolated visual copy; no engineering coordinates are changed.
+      const bounds=new THREE.Box3().setFromObject(model);
+      const centre=model.worldToLocal(bounds.getCenter(new THREE.Vector3()));
+      for(const child of model.children)child.position.sub(centre);
     }
     // A decorative, non-dimensional shield face treatment: separate from the six engineering groups.
     if(role==="guardian"){
@@ -90,8 +97,9 @@ window.AtlasPropStudio = function (THREE, world, root) {
   function tick(now,delta,source){
     if(!active||!model)return;model.scale.copy(source.scale);
     if(rotate)model.rotation.y+=delta*.23;
-    for(const sprite of glows){sprite.visible=fx;sprite.material.opacity=.22+.10*Math.sin(now/700);}
+    for(const sprite of glows){const selected=role!=="armour"||zone==="all"||sprite.userData.feedbackZone===zone;sprite.visible=fx&&selected;sprite.material.opacity=.22+.10*Math.sin(now/700);}
+    if(role==="armour")for(const mesh of model.children){if(!mesh.isMesh||!mesh.userData.feedbackZone)continue;const selected=zone==="all"||mesh.userData.feedbackZone===zone;mesh.material.emissiveIntensity=selected?(fx?2.1+.5*Math.sin(now/700):2.1):.12;}
     for(const m of model.children)if(m.userData.studioOrbit&&fx)m.rotation.z+=delta*.35;
   }
-  return {setActive,tick,setRotate:v=>{rotate=v;},setFx:v=>{fx=v;},get rotate(){return rotate;},get fx(){return fx;}};
+  return {setActive,tick,setZone:v=>{zone=v;},setRotate:v=>{rotate=v;},setFx:v=>{fx=v;},get rotate(){return rotate;},get fx(){return fx;}};
 };
