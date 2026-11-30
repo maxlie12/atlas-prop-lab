@@ -1068,7 +1068,7 @@ function startThreeLab(THREE, OrbitControls) {
     requestAnimationFrame(animate);
     const rawDelta = lastFrameAt === undefined ? 0 : Math.max(0, (now - lastFrameAt) / 1000); lastFrameAt = now; arenaTime += Math.min(rawDelta, .25);
     const delta = Math.min(rawDelta, .05); const effectDelta = Math.min(rawDelta, .25);
-    if (!teardown.active&&!studioActive) propModel?.rotateY(.0012);
+    if (!studioActive) { if (!teardown.active) propModel?.rotateY(.0012); }
     studio.tick(now,delta,propModel);
     animateTeardown(now);
     effects = effects.filter(effect => {
