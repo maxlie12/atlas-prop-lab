@@ -1,0 +1,89 @@
+{
+  "version": 1,
+  "kind": "visual-concept-only",
+  "assets": [
+    {
+      "id": "impact-armour",
+      "name": "Impact Armour",
+      "priority": 1,
+      "group": "Gate 01",
+      "weight": 24,
+      "goal": "Giáp mặc trên người, nhận diện 3 vùng sáng; concept truyền thông và web.",
+      "prompt": "Standalone lightweight open-sided fantasy laser-tag training bib, charcoal fabric and rounded soft EVA-looking decorative panels, three distinct amber luminous graphic zones across upper chest and shoulders, simple adjustable strap appearance, neutral studio background, front and back coherent appearance, no person, no sharp edges, no functional components.",
+      "review": "Giữ rõ ba vùng nhận diện; không suy ra độ vừa người hoặc vị trí cảm biến."
+    },
+    {
+      "id": "arc-bow",
+      "name": "Arc Bow",
+      "priority": 2,
+      "group": "Gate 01",
+      "weight": 16,
+      "goal": "Ngoại hình đạo cụ tương tác ảo, không thay model kỹ thuật.",
+      "prompt": "Stylized nonfunctional fantasy archery-themed game display prop, rounded abstract crescent silhouette, matte charcoal foam-like finish, amber and teal decorative luminous accents, no arrow, no string, no projectile mechanism, no working parts, isolated studio product render.",
+      "review": "Chỉ kiểm tra nhận diện vai trò và bề mặt; không dùng làm mẫu chế tạo."
+    },
+    {
+      "id": "atlas-core",
+      "name": "Atlas Core",
+      "priority": 3,
+      "group": "Shared",
+      "weight": 12,
+      "goal": "Nhận diện thương hiệu module điện tử chung.",
+      "prompt": "Standalone compact fictional interactive game controller enclosure concept, rounded charcoal housing, small amber status light graphic and subtle recessed decorative panels, simple industrial design, no internal electronics, no exact dimensions, no exposed ports, studio product render.",
+      "review": "Chỉ ngoại hình; chưa xác nhận fit board, nhiệt hoặc cổng kết nối."
+    },
+    {
+      "id": "guardian",
+      "name": "Guardian",
+      "priority": 4,
+      "group": "Role",
+      "weight": 10,
+      "goal": "Bề mặt trang trí khiên, dùng cho Unity và thư viện.",
+      "prompt": "Decorative circular fantasy guardian shield display asset, soft rounded foam-looking surface, matte charcoal with muted bronze motifs and amber luminous ring graphic, simple readable silhouette, no metal spikes, no functional mechanisms, isolated studio render.",
+      "review": "Không thay template kích thước hoặc dây đeo đã có."
+    },
+    {
+      "id": "lumen",
+      "name": "Lumen Staff",
+      "priority": 5,
+      "group": "Role",
+      "weight": 8,
+      "goal": "Concept nhận diện ánh sáng cho Caster.",
+      "prompt": "Fantasy mage display asset, abstract rounded orb with translucent blue decorative glow above a simple stylized padded-looking column, charcoal and bronze visual language, soft rounded appearance, nonfunctional display object, isolated on neutral background.",
+      "review": "Chỉ ngoại hình; không xác nhận kết cấu chịu lực."
+    },
+    {
+      "id": "wristband",
+      "name": "Atlas Wristband",
+      "priority": 6,
+      "group": "Event",
+      "weight": 8,
+      "goal": "Nhận diện người chơi trong mockup sự kiện.",
+      "prompt": "Fictional wearable game identification wristband, rounded fabric strap appearance, simple amber glowing badge graphic, charcoal and muted bronze, no electronics visible, isolated studio render.",
+      "review": "Chưa xác nhận độ vừa, pin hay cảm biến."
+    },
+    {
+      "id": "beacon",
+      "name": "Atlas Beacon",
+      "priority": 7,
+      "group": "Event",
+      "weight": 8,
+      "goal": "Asset môi trường cho demo Unity.",
+      "prompt": "Compact fictional game arena checkpoint beacon, rounded low pedestal, luminous teal and amber decorative rings, matte charcoal casing, simple stable-looking silhouette, no electronics or working mechanisms, isolated studio background.",
+      "review": "Chỉ môi trường ảo, không phải thiết bị thật."
+    },
+    {
+      "id": "station",
+      "name": "Atlas Station",
+      "priority": 8,
+      "group": "Event",
+      "weight": 4,
+      "goal": "Mô phỏng bàn giao thiết bị tại sự kiện.",
+      "prompt": "Small modular event equipment check-in desk, rounded matte charcoal panels, muted bronze trim, amber graphic accents, empty display shelves, no charging electronics or functional wiring, clean isolated product concept.",
+      "review": "Không thay đổi quy trình vận hành Gate 01."
+    }
+  ],
+  "reservePercent": 10,
+  "format": "GLB",
+  "notes": "No assets generated. No account connection. Keep original exports, provider license metadata, Blender-reviewed derivative and concept-only status."
+}

@@ -1,0 +1,15 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
+const pack=JSON.parse(read("dist/downloads/meshy-asset-pack.json"));
+assert.equal(pack.kind,"visual-concept-only");
+assert.equal(pack.assets.length,8);
+assert.equal(new Set(pack.assets.map(a=>a.id)).size,8);
+assert.equal(pack.assets.reduce((s,a)=>s+a.weight,0)+pack.reservePercent,100);
+assert.deepEqual(pack.assets.map(a=>a.priority),[1,2,3,4,5,6,7,8]);
+for(const a of pack.assets) assert.ok(a.prompt&&a.review&&a.weight>0);
+assert.ok(read("dist/index.html").includes('href="meshy-pack.html"'));
+const html=read("dist/meshy-pack.html");for(const id of ["credits","budget","asset-list","asset-status"])assert.ok(html.includes('id="'+id+'"'));
+assert.ok(html.includes("downloads/meshy-asset-pack.json"));
+assert.ok(read("dist/meshy-pack.js").includes('fetch("downloads/meshy-asset-pack.json")'));
+console.log("Meshy visual asset pack: priority, budget, links and concept boundary verified");
