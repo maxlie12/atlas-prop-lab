@@ -2,7 +2,7 @@
 window.AtlasPropStudio = function (THREE, world, root) {
   const scene=world.scene, renderer=world.renderer;
   const group=new THREE.Group(); group.visible=false; scene.add(group);
-  let model=null, role=null, active=false, rotate=true, fx=true, env=null, grain=null, glowMap=null;
+  let model=null, role=null, active=false, rotate=true, fx=true, env=null, grain=null, glowMap=null, priorCamera=null;
   const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   rotate=!reduced; fx=!reduced;
   const gold=0xb98950, graphite=0x28313b;
@@ -50,7 +50,8 @@ window.AtlasPropStudio = function (THREE, world, root) {
         else {m.roughness=.38;}
       }else{
         const trim=m.metalness>=.3||original.geometry.type==="TorusGeometry";
-        m.color.setHex(trim?gold:graphite);m.metalness=trim?.58:.13;m.roughness=trim?.32:.72;m.clearcoat=trim?.22:.07;m.bumpMap=grain;m.bumpScale=trim?.018:.035;
+        const roleBody={guardian:graphite,archer:0x263d43,warrior:0x343e4b,assassin:0x302a40,mage:0x263b3d,boss:0x382e36};
+        m.color.setHex(trim?gold:roleBody[role]||graphite);m.metalness=trim?.58:.13;m.roughness=trim?.32:.72;m.clearcoat=trim?.22:.07;m.bumpMap=grain;m.bumpScale=trim?.018:.035;
       }
       m.needsUpdate=true;
     }
@@ -73,8 +74,18 @@ window.AtlasPropStudio = function (THREE, world, root) {
   }
   function setActive(value,source,roleName){
     active=value;group.visible=value;lamps.visible=value;
-    if(value){build(source,roleName);scene.environment=env.texture;scene.environmentIntensity=.8;root.classList.add("is-studio");}
-    else{scene.environment=null;root.classList.remove("is-studio");clear();}
+    if(value){
+      if(!priorCamera)priorCamera={position:world.camera.position.clone(),target:world.controls.target.clone(),min:world.controls.minDistance,max:world.controls.maxDistance};
+      build(source,roleName);scene.environment=env.texture;scene.environmentIntensity=.8;root.classList.add("is-studio");
+      const box=new THREE.Box3().setFromObject(model),sphere=box.getBoundingSphere(new THREE.Sphere());
+      const vertical=THREE.MathUtils.degToRad(world.camera.fov/2),horizontal=Math.atan(Math.tan(vertical)*Math.max(.2,world.camera.aspect));
+      const distance=sphere.radius/Math.sin(Math.min(vertical,horizontal))*1.12;
+      world.controls.minDistance=Math.max(1,sphere.radius*.55);world.controls.maxDistance=Math.max(16,distance*2);
+      world.controls.target.copy(sphere.center);world.camera.position.copy(sphere.center).add(new THREE.Vector3(.12,.08,1).normalize().multiplyScalar(distance));world.controls.update();
+    }else{
+      scene.environment=null;root.classList.remove("is-studio");clear();
+      if(priorCamera){world.controls.minDistance=priorCamera.min;world.controls.maxDistance=priorCamera.max;world.camera.position.copy(priorCamera.position);world.controls.target.copy(priorCamera.target);world.controls.update();priorCamera=null;}
+    }
   }
   function tick(now,delta,source){
     if(!active||!model)return;model.scale.copy(source.scale);

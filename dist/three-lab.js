@@ -338,6 +338,9 @@ function startThreeLab(THREE, OrbitControls) {
     $("#studioProduct").setAttribute("aria-pressed",String(studioActive));
     $("#studioEngineering").setAttribute("aria-pressed",String(!studioActive));
     $("#studioOptions").hidden=!studioActive;
+    $("#studioRoleLabel").textContent=vi?"Chọn đạo cụ":"Choose a prop";
+    $("#studioRole").value=currentProp;
+    for(const option of $("#studioRole").options)option.textContent=option.value==="boss"?(vi?"Dark Knight + giáp":"Dark Knight + armour"):names[option.value][vi?1:0];
   }
   function setStudio(value){
     if(!propModel||value&&teardown.active)return;
@@ -345,6 +348,15 @@ function startThreeLab(THREE, OrbitControls) {
     studio.setActive(value,propModel,currentProp);
     studioLabels();
   }
+  function openStudioRole(role){
+    if(!Object.hasOwn(builders,role))return;
+    if(window.AtlasTeardown?.state()?.active)window.AtlasTeardown.setActive(false);
+    const select=$("#roleSelect");
+    if(select.value!==role){select.value=role;select.dispatchEvent(new Event("change",{bubbles:true}));}
+    if(currentProp!==role)rebuildProp(role);
+    setStudio(true);
+  }
+  $("#studioRole").addEventListener("change",e=>openStudioRole(e.target.value));
   $("#studioProduct").addEventListener("click",()=>setStudio(true));
   $("#studioEngineering").addEventListener("click",()=>setStudio(false));
   $("#studioRotate").checked=studio.rotate;$("#studioFx").checked=studio.fx;
@@ -473,6 +485,7 @@ function startThreeLab(THREE, OrbitControls) {
     teardown.active = false; teardown.tweens = []; teardown.focus = [];
     applyTeardown({ animate: false });
     if(studioActive)setStudio(true);
+    else studioLabels();
   }
   function applyGuidedStep(prop, step) {
     currentAssemblyStep = Number(step || 0);
@@ -636,7 +649,7 @@ function startThreeLab(THREE, OrbitControls) {
     pick: id => window.dispatchEvent(new CustomEvent("atlas-teardown-pick", { detail: { prop: currentProp, id } }))
   });
   $("#threePropLoading")?.remove(); rebuildProp($("#roleSelect")?.value || "guardian");
-  if(new URLSearchParams(location.search).get("studio")==="1")setStudio(true);
+
 
   // ---------------------------------------------------------------------------
   // Gameplay arena: the six roster characters as rigged figures holding the same procedural prop
@@ -1020,7 +1033,12 @@ function startThreeLab(THREE, OrbitControls) {
     if (detail.modelKey && modelKeys().includes(detail.modelKey)) selectPartManually(detail.modelKey);
   });
   window.addEventListener("atlas-language-change", () => { refreshPropLabels(); studioLabels(); drawTags(); });
-  window.addEventListener("atlas-guided-step-change", event => {if(studioActive)setStudio(false);applyGuidedStep(event.detail?.prop, event.detail?.step);});
+  window.addEventListener("atlas-guided-step-change", event => {
+    const {prop,step}=event.detail||{};
+    // Role switch emits the guide event before the prop event. Do not exit Studio on that switch.
+    if(studioActive&&prop===currentProp&&Number(step||0)!==currentAssemblyStep)setStudio(false);
+    applyGuidedStep(prop,step);
+  });
   window.addEventListener("atlas-guardian-fit-change", event => {
     guardianDiameter = Number(event.detail?.diameterCm || 50);
     if (currentProp === "guardian" && propModel) propModel.scale.setScalar(guardianDiameter / 50);
@@ -1036,6 +1054,8 @@ function startThreeLab(THREE, OrbitControls) {
     window.ATLAS_PENDING_PART = null;
   }
 
+  const studioQuery=new URLSearchParams(location.search);
+  if(studioQuery.get("studio")==="1")openStudioRole(Object.hasOwn(builders,studioQuery.get("role"))?studioQuery.get("role"):currentProp);
   function animateCharacters(delta) {
     const time = arenaTime;
     Object.values(characters).forEach(rig => {
