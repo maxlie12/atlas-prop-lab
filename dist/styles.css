@@ -819,3 +819,5 @@ footer { max-width: 1600px; margin: 0 auto; padding: 22px clamp(18px,4vw,56px); 
 .studio-role-picker{display:grid;gap:5px;margin:0 0 12px}.studio-role-picker label{font-size:.74rem;color:#b7c5d0}.studio-role-picker select{min-height:44px;width:100%;background:#14222d;color:#e9eef4;border:1px solid #52606b;border-radius:8px;padding:8px;font:inherit}.studio-role-picker select:focus-visible{outline:2px solid #ffd49a;outline-offset:2px}
 
 #studioArmourControls[hidden]{display:none}#studioArmourControls small{color:#b7c5d0;line-height:1.5}#studioArmourControls a{color:#e6b779;font-size:.8rem}
+
+#studioVoidNote[hidden]{display:none}

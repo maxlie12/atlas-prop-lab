@@ -340,7 +340,10 @@ function startThreeLab(THREE, OrbitControls) {
     $("#studioOptions").hidden=!studioActive;
     $("#studioRoleLabel").textContent=vi?"Chọn đạo cụ":"Choose a prop";
     const armourOnly=studioActive&&studioVariant==="armour";
-    $("#studioRole").value=armourOnly?"armour":currentProp;
+    const voidOnly=studioActive&&studioVariant==="void";
+    $("#studioRole").value=voidOnly?"void":armourOnly?"armour":currentProp;
+    $("#studioVoidNote").hidden=!voidOnly;
+    $("#studioVoidNote").textContent=vi?"Void Halberd · đạo cụ fantasy ảo, chưa có CAD, BOM, firmware hoặc thiết kế chế tạo. Kỹ thuật sẽ trở về bộ Boss hiện có.":"Void Halberd · virtual fantasy concept only, no CAD, BOM, firmware or manufacturing design. Engineering returns to the existing Boss twin.";
     $("#studioArmourControls").hidden=!armourOnly;
     $("#studioZoneLabel").textContent=vi?"Vùng sáng minh họa":"Visual feedback zone";
     $("#studioZone").options[0].textContent=vi?"Cả ba vùng":"All three zones";
@@ -348,19 +351,19 @@ function startThreeLab(THREE, OrbitControls) {
     $("#studioZone").options[2].textContent=vi?"Ngực":"Chest";
     $("#studioZone").options[3].textContent=vi?"Vai phải":"Right shoulder";
     $("#studioArmourNote").textContent=vi?"Giáp dùng chung Hero / Boss · mô phỏng ánh sáng, không phải kết quả test cảm biến.":"Shared Hero / Boss armour · simulated lights, not sensor test results.";
-    $("#twinPropName").textContent=armourOnly?"Impact Armour":names[currentProp][vi?1:0];
-    $("#twin-title").textContent=armourOnly?(vi?"Impact Armour · Giáp dùng chung":"Impact Armour · Shared vest"):names[currentProp][vi?1:0]+(vi?" · mô hình lắp 3D":" · 3D assembly model");
-    for(const option of $("#studioRole").options)option.textContent=option.value==="armour"?(vi?"Impact Armour · Giáp":"Impact Armour"):option.value==="boss"?(vi?"Dark Knight + giáp":"Dark Knight + armour"):names[option.value][vi?1:0];
+    $("#twinPropName").textContent=voidOnly?"Void Halberd":armourOnly?"Impact Armour":names[currentProp][vi?1:0];
+    $("#twin-title").textContent=voidOnly?"Void Halberd · Virtual concept":armourOnly?(vi?"Impact Armour · Giáp dùng chung":"Impact Armour · Shared vest"):names[currentProp][vi?1:0]+(vi?" · mô hình lắp 3D":" · 3D assembly model");
+    for(const option of $("#studioRole").options)option.textContent=option.value==="void"?"Void Halberd · Concept":option.value==="armour"?(vi?"Impact Armour · Giáp":"Impact Armour"):option.value==="boss"?(vi?"Dark Knight + giáp":"Dark Knight + armour"):names[option.value][vi?1:0];
   }
   function setStudio(value){
     if(!propModel||value&&teardown.active)return;
     studioActive=value;propModel.visible=!value;propGrid.visible=!value;
-    studio.setActive(value,propModel,value&&studioVariant==="armour"?"armour":currentProp);
+    studio.setActive(value,propModel,value&&studioVariant?studioVariant:currentProp);
     studioLabels();
   }
   function openStudioRole(role){
-    if(role!=="armour"&&!Object.hasOwn(builders,role))return;
-    const variant=role==="armour"?"armour":null;
+    if(!["armour","void"].includes(role)&&!Object.hasOwn(builders,role))return;
+    const variant=["armour","void"].includes(role)?role:null;
     if(variant)role="boss";
     if(window.AtlasTeardown?.state()?.active)window.AtlasTeardown.setActive(false);
     const select=$("#roleSelect");
@@ -1071,7 +1074,7 @@ function startThreeLab(THREE, OrbitControls) {
   }
 
   const studioQuery=new URLSearchParams(location.search);
-  if(studioQuery.get("studio")==="1")openStudioRole(studioQuery.get("role")==="armour"||Object.hasOwn(builders,studioQuery.get("role"))?studioQuery.get("role"):currentProp);
+  if(studioQuery.get("studio")==="1")openStudioRole(["armour","void"].includes(studioQuery.get("role"))||Object.hasOwn(builders,studioQuery.get("role"))?studioQuery.get("role"):currentProp);
   function animateCharacters(delta) {
     const time = arenaTime;
     Object.values(characters).forEach(rig => {

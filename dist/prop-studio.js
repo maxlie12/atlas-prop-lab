@@ -6,7 +6,7 @@ window.AtlasPropStudio = function (THREE, world, root) {
   const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   rotate=!reduced; fx=!reduced;
   const gold=0xb98950, graphite=0x28313b;
-  const accents={guardian:0xffb34e,warrior:0x58d6ef,archer:0x45e2dd,assassin:0x9c80ed,mage:0x53b9ff,boss:0xf0857d,armour:0xffb34e};
+  const accents={guardian:0xffb34e,warrior:0x58d6ef,archer:0x45e2dd,assassin:0x9c80ed,mage:0x53b9ff,boss:0xf0857d,armour:0xffb34e,void:0xb96bff};
   const lamps=new THREE.Group(); lamps.visible=false; scene.add(lamps);
   function lamp(c,intensity,x,y,z){const l=new THREE.DirectionalLight(c,intensity);l.position.set(x,y,z);lamps.add(l);}
   lamp(0xffdfb4,2.3,-4,5,5);lamp(0xb9e1ff,2,4,2,-4);lamp(0xffffff,.7,0,5,1);
@@ -35,7 +35,27 @@ window.AtlasPropStudio = function (THREE, world, root) {
     clear();role=nextRole;if(!source)return;setupTextures();
     model=new THREE.Group();group.add(model);model.scale.copy(source.scale);
     const tint=accents[role]||0xffb34e;
-    for(const original of source.children){
+    if(role==="void"){
+      // Entirely virtual fantasy ornament; no physical component, scale or assembly contract.
+      const dark=material(0x302938,.25,.56),trim=material(0x946e55,.54,.35),energy=material(tint,.08,.26);
+      energy.emissive.setHex(tint);energy.emissiveIntensity=2.4;
+      dark.bumpMap=grain;dark.bumpScale=.03;
+      decorative(new THREE.CapsuleGeometry(.11,3.6,6,24),dark,0,-.65,0);
+      for(let i=0;i<5;i++){const ring=decorative(new THREE.TorusGeometry(.12,.023,8,28),trim,0,-1.8+i*.16,0);ring.rotation.x=Math.PI/2;}
+      decorative(new THREE.SphereGeometry(.18,24,16),trim,0,-2.48,0);
+      // Floating, rounded crescent and orb: impossible magic effect, not a physical blade.
+      for(const side of [-1,1]){
+        const arc=decorative(new THREE.TorusGeometry(.70,.095,12,64,Math.PI*1.28),dark,side*.25,1.75,0);
+        arc.rotation.z=side===1?-.75:2.4;
+        const inset=decorative(new THREE.TorusGeometry(.70,.022,8,64,Math.PI*1.28),energy,side*.25,1.75,.086);
+        inset.rotation.z=arc.rotation.z;
+      }
+      decorative(new THREE.IcosahedronGeometry(.30,2),energy,0,1.75,0);
+      const orbit=decorative(new THREE.TorusGeometry(.43,.018,8,48),energy,0,1.75,0);
+      orbit.rotation.set(.65,.35,0);orbit.userData.studioOrbit=true;
+      halo(new THREE.Vector3(0,1.75,0),tint,1.6);
+    }
+    if(role!=="void")for(const original of source.children){
       if(!original.isMesh)continue;
       const d=original.userData,key=d.partKey;
       if(role==="armour"&&!String(d.td||"").startsWith("armour-"))continue;
