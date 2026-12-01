@@ -476,6 +476,10 @@
               <p class="eyebrow">EXPLORE BEFORE BUILDING</p>
               <h2 id="twinPropName">Aegis Shield</h2>
               <p id="twinIntro">Rotate the model, separate its layers, and select a component to inspect where it belongs.</p>
+              <div class="studio-switch" role="group" aria-label="3D view mode"><button type="button" id="studioProduct" aria-pressed="false">Studio · Ngoại hình</button><button type="button" id="studioEngineering" aria-pressed="true">Kỹ thuật</button></div>
+              <div class="studio-role-picker"><label id="studioRoleLabel" for="studioRole">Chọn đạo cụ</label><select id="studioRole"><option value="guardian">Aegis Shield</option><option value="archer">Arc Bow</option><option value="warrior">Pulse Sword</option><option value="assassin">Shade Daggers</option><option value="mage">Lumen Staff</option><option value="boss">Dark Knight &amp; Armour</option><option value="armour">Impact Armour</option><option value="void">Void Halberd · Concept</option></select></div>
+              <div id="studioOptions" class="studio-options" hidden><p id="studioNote">Ngoại hình concept · không phải CAD chế tạo</p><label><input type="checkbox" id="studioRotate"><span id="studioRotateLabel">Tự xoay</span></label><label><input type="checkbox" id="studioFx"><span id="studioFxLabel">Hiệu ứng sáng</span></label></div>
+              <p id="studioVoidNote" class="three-boundary" hidden></p><div id="studioArmourControls" class="studio-role-picker" hidden><label id="studioZoneLabel" for="studioZone">Vùng sáng minh họa</label><select id="studioZone"><option value="all">Cả ba vùng</option><option value="left-shoulder">Vai trái</option><option value="chest">Ngực</option><option value="right-shoulder">Vai phải</option></select><small id="studioArmourNote"></small><a href="#physicalGate">Gate 01 · BOM &amp; Inventory</a></div>
               <label class="range-label" for="explodeRange"><span id="explodeLabel">Exploded view</span><output id="explodeValue">0%</output></label>
               <input id="explodeRange" type="range" min="0" max="100" value="0" step="1" />
               <label class="twin-toggle"><input id="electronicsLayerToggle" type="checkbox" checked /><span id="electronicsLayerLabel">Show electronics layer</span></label>
@@ -948,6 +952,7 @@
     <script src="teardown-data.js"></script>
     <script src="teardown-ui.js"></script>
     <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"}}</script>
+    <script src="prop-studio.js"></script>
     <script type="module" src="three-lab.js"></script>
   </body>
 </html>
