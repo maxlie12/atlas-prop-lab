@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "project": "Atlas Prop",
+  "kind": "original-svg-concepts",
+  "assets": [
+    {
+      "id": "A01",
+      "file": "a01-hero-splash.svg",
+      "title": "Boss vs 4 Heroes",
+      "description": "Concept trận đấu mô phỏng; không phải ảnh thực tế."
+    },
+    {
+      "id": "A02",
+      "file": "a02-guardian-shield.svg",
+      "title": "Guardian Shield",
+      "description": "Concept 2D; dùng Meshy/CAD cho model và bản chế tạo."
+    },
+    {
+      "id": "A03",
+      "file": "a03-shield-block.svg",
+      "title": "Shield Block",
+      "description": "Minh họa VFX đỡ đòn, không xác nhận phần cứng."
+    },
+    {
+      "id": "A04",
+      "file": "a04-blade-sword.svg",
+      "title": "Blade Sword",
+      "description": "Silhouette đạo cụ mềm; không phải bản kỹ thuật."
+    },
+    {
+      "id": "A05",
+      "file": "a05-sword-slash.svg",
+      "title": "Sword Slash",
+      "description": "Concept trail ánh sáng trong Unity."
+    },
+    {
+      "id": "A06",
+      "file": "a06-dual-daggers.svg",
+      "title": "Dual Daggers",
+      "description": "Concept dao đôi cosplay không sắc, dùng minh họa."
+    },
+    {
+      "id": "A07",
+      "file": "a07-archer-bow.svg",
+      "title": "Archer Bow",
+      "description": "Concept cung mô phỏng, không phải bản chế tạo cung thật."
+    },
+    {
+      "id": "A08",
+      "file": "a08-bow-charge.svg",
+      "title": "Bow Charge / Fire",
+      "description": "VFX charge và đường tín hiệu ảo."
+    },
+    {
+      "id": "A09",
+      "file": "a09-caster-staff.svg",
+      "title": "Caster Staff",
+      "description": "Concept trượng; Meshy/CAD vẫn là nguồn model."
+    },
+    {
+      "id": "A10",
+      "file": "a10-mana-burst.svg",
+      "title": "Mana Burst",
+      "description": "Tham chiếu hiệu ứng rune, không phải năng lượng thật."
+    },
+    {
+      "id": "A11",
+      "file": "a11-vest-zones.svg",
+      "title": "Vest · 4-zone concept",
+      "description": "Bốn vùng giả định; vị trí và coverage phải test thật."
+    },
+    {
+      "id": "A12",
+      "file": "a12-loadout.svg",
+      "title": "Prop Loadout",
+      "description": "Sáu nhóm đạo cụ, không thay BOM hiện tại."
+    },
+    {
+      "id": "A13",
+      "file": "a13-electronics.svg",
+      "title": "ESP32 · IMU · LED",
+      "description": "Sơ đồ khái niệm tín hiệu, không phải sơ đồ đấu dây."
+    },
+    {
+      "id": "A14",
+      "file": "a14-combat-hud.svg",
+      "title": "Combat HUD",
+      "description": "Mockup UI; không phản ánh trạng thái game thật."
+    }
+  ]
+}
