@@ -52,3 +52,7 @@ Procedural models remain the fallback until a replacement passes silhouette, sca
 - Limits: shape only — it cannot verify electronics, strength, fit or comfort. A single image cannot show hidden sides.
 
 Update: `git -C .claude/skills/img2threejs fetch && git -C .claude/skills/img2threejs checkout <reviewed-commit>`, then update the pin above.
+
+## Multi-view texture upgrade
+
+See [multi-view texture pipeline](multiview-texture-pipeline.md) and [Texture Lab](../dist/texture-lab.html). Visual assets remain independent of engineering twins and physical gates.
