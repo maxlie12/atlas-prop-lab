@@ -1,0 +1,167 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Atlas • Hội trường</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#070d19;color:#edf7ff;font:14px system-ui}canvas{width:100%;height:100%;position:fixed;inset:0}header,footer{position:fixed;width:100%;display:flex;align-items:center;justify-content:space-between;padding:16px 3vw;background:linear-gradient(#070d19,transparent)}b{letter-spacing:3px}a{color:#92ffed;text-decoration:none}footer{bottom:0;flex-direction:column;background:linear-gradient(transparent,#070d19 65%);gap:9px;text-align:center}button,select{background:#142237;color:white;padding:10px;border:1px solid #364965;border-radius:8px;font:inherit;cursor:pointer}button:hover,#act{background:#78f5df;color:#061625}#msg{background:#091529e8;padding:8px 15px;border-radius:10px}#stats{font-weight:bold;font-variant-numeric:tabular-nums}#bar{height:5px;background:#ff5875;margin-top:7px}small{color:#acbfd9}@media(max-width:720px),(max-height:540px){body{font-size:11px}header,footer{padding:7px}button,select{padding:6px}header{flex-wrap:wrap;gap:5px}footer{gap:4px}b{letter-spacing:1px}}
+</style>
+<canvas></canvas><header><div><a href="index.html">‹ ATLAS</a>　<b>HALL / 01</b></div><div><span id="stats"></span><div id="bar"></div></div>
+<select id="cam" aria-label="Góc máy"><option>Khán đài</option><option>Sau vai</option><option>Trên cao</option></select></header>
+<footer><div id="msg"></div><div>
+<button id="play">Tạm dừng</button> <button id="reset">↻ Chơi lại</button>
+<select id="role" aria-label="Vai trò"><option>Xem tự động</option><option>Guardian</option><option>Blade</option><option>Archer</option><option>Caster</option></select>
+<button id="act">Vào chơi</button></div><small>Space · Kỹ năng　/　C · Góc máy　/　Mô phỏng độc lập · Không kết nối ESP32</small></footer>
+<script>
+const $=id=>document.getElementById(id), canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d')
+const cam=$('cam'),role=$('role'),act=$('act'),play=$('play')
+const names=['Guardian','Blade','Archer','Caster'],skills=['Dựng khiên','Đột kích','Bắn sáng','Phép sáng']
+const colors=['#51ebee','#ffbc54','#84f394','#c994ff','#ff4268']
+let t,hp,life,used,paused,end,last=0,W,H,F,eye,s,c,queue
+function restart(){
+ t=0;hp=100;life=3;used=[-10,-10,-10,-10];paused=end=false;play.textContent='Tạm dừng'
+}
+restart()
+$('reset').onclick=restart
+play.onclick=()=>{if(end)return restart();paused=!paused;play.textContent=paused?'Tiếp tục':'Tạm dừng'}
+role.onchange=()=>{role.blur();restart()}
+function trigger(i){
+ if(used[i]>=0||end)return
+ used[i]=t%6
+ if(i)hp=Math.max(0,hp-7)
+ if(!hp){end=true;play.textContent="Trận mới"}
+}
+function action(){
+ if(end||paused)return
+ if(!role.selectedIndex){role.selectedIndex=1;restart();return}
+ let i=role.selectedIndex-1,p=t%6
+ if(i===0?p>=1&&p<2.5:p>=2.5&&p<5.6)trigger(i)
+}
+act.onclick=action
+onkeydown=e=>{
+ if(e.repeat)return
+ if(e.code==='KeyC')cam.selectedIndex=(cam.selectedIndex+1)%3
+ if(e.code==='Space'){e.preventDefault();action()}
+}
+function project([x,y,z]){
+ let d=eye[2]-z,h=eye[1]-y,k=F/(d*c+h*s)
+ return [W/2+(x-eye[0])*k,H*.46+(h*c-d*s)*k,k]
+}
+function path(points,color,width=0){
+ let a=points.map(project)
+ if(a.some(p=>p[2]<=0))return
+ ctx.beginPath();for(let p of a)ctx.lineTo(p[0],p[1])
+ if(width){ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke()}
+ else{ctx.fillStyle=color;ctx.fill()}
+}
+function ring(x,z,r,color,w){
+ path(Array.from({length:49},(_,i)=>[x+r*Math.cos(i*Math.PI/24),.02,z+r*Math.sin(i*Math.PI/24)]),color,w)
+}
+function label(v,str,col,size=13){
+ let [x,y,k]=project(v);if(k<=0)return
+ ctx.font='bold '+size+'px system-ui';ctx.textAlign='center';ctx.fillStyle=col;ctx.fillText(str,x,y)
+}
+// Cuboids rotate around the local X axis for articulated limbs.
+function box(x,y,z,a,b,d,color,angle=0){
+ let v=Array.from({length:8},(_,i)=>{
+ let u=(i&2?1:-1)*b/2,w=(i&4?1:-1)*d/2
+ return [x+(i&1?a:-a)/2,y+u*Math.cos(angle)-w*Math.sin(angle),z+w*Math.cos(angle)+u*Math.sin(angle)]
+ })
+ ;[[0,1,3,2],[4,5,7,6],[2,3,7,6],[0,1,5,4],[0,2,6,4],[1,3,7,5]].forEach((ids,j)=>{
+ let pts=ids.map(i=>v[i])
+ let depth=pts.reduce((n,p)=>n+p[2]*c+p[1]*s,0)/4
+ queue.push([depth,pts,color,['66','22','00','99','55','44'][j]])
+ })
+}
+function flush(){
+ queue.sort((a,b)=>a[0]-b[0])
+ for(let [,p,col,shade] of queue){path(p,col);if(shade!=='00')path(p,'#02091c'+shade)}
+ queue=[]
+}
+function actor(x,z,i,p){
+ let boss=i===4,k=boss?1.48:1,col=colors[i],bob=.04*Math.sin(t*5+i)
+ let active=boss?p>1&&p<2.6:used[i]>=0&&p-used[i]<(i?.65:2)
+ let step=i===1&&active?Math.sin((p-used[i])*Math.PI/.65):0
+ function part(X,Y,Z,a,b,d,color,angle){box(x+X*k,(Y+bob)*k,z+Z*k,a*k,b*k,d*k,color,angle)}
+ ring(x,z,.55*k,col,2)
+ for(let j of [-1,1]){
+ part(j*.16,.42,j*.16*step,.21,.78,.24,'#384762',j*.5*step)
+ part(j*.16,.1,j*.3*step,.25,.18,.36,'#182032')
+ part(j*.42,1.35,0,.29,.28,.45,col)
+ part(j*.43,active?1.31:1.02,active?(boss?.36:-.36):0,.18,.72,.22,'#64738d',active?1.48:j*.15)
+ part(j*.43,active?1.33:.74,active?(boss?.7:-.7):0,.22,.19,.23,col)
+ }
+ part(0,1.06,0,.61,.72,.41,boss?'#522341':'#334765')
+ part(0,1.16,0,.16,.38,.44,col)
+ part(0,1.72,0,.46,.48,.46,boss?'#292039':'#7889a2')
+ part(0,1.73,0,.48,.1,.49,col)
+ if(boss)for(let j of [-1,1])part(.23*j,2,0,.1,.46,.12,col)
+ if(i===0)part(-.49,1,-.82,.84,1.28,.12,col)
+ if(i===1)part(.53,1.29,-.3,.09,1.25,.1,col,active?-1.3:-.35)
+ if(i===2)for(let j of [-1,1])part(.54,1.24+j*.36,-.43,.08,.84,.08,col,j*.48)
+ if(i===3){part(.56,1.1,-.33,.07,2.1,.07,'#ccafff');part(.56,2.17,-.33,.25,.25,.25,col,t*2)}
+ flush()
+ label([x,2.32*k,z],boss?'DARK KNIGHT':names[i],col,W<650?10:13)
+}
+function draw(){
+ let p=t%6,m=cam.selectedIndex,r=role.selectedIndex-1
+ let spots=[[-1.25,0],[1.25,0],[-3.15,2.7],[3.15,2.7]]
+ if(used[1]>=0)spots[1][1]-=2.35*Math.sin(Math.min(1,(p-used[1])/.65)*Math.PI)
+ let focus=spots[Math.max(0,r)]
+ eye=m===1?[focus[0]*.74,3.3,focus[1]+5]:m===2?[0,17,6]:[0,6.3,13]
+ let angle=Math.atan2(eye[1]-1,eye[2]+(m===1?2:0))
+ s=Math.sin(angle);c=Math.cos(angle);F=Math.min(W*(m===1?.88:1.13),H*(m===1?.85:m===2?1:1.05));queue=[]
+ ctx.fillStyle='#0a1122';ctx.fillRect(0,0,W,H)
+ path([[-11,0,-9],[11,0,-9],[11,9,-9],[-11,9,-9]],'#192240')
+ for(let j of [-1,1])for(let a=0;a<6;a++){
+ let x=j*(4+a)
+ path([[x,0,-8.9],[x,9,-8.9]],a%2?'#34375c':'#75549e',6)
+ }
+ path([[-3.7,1,-8.8],[3.7,1,-8.8],[3.7,6,-8.8],[-3.7,6,-8.8]],'#091227')
+ label([0,4.85,-8.7],'A T L A S','#a9ffee',Math.max(15,F/24))
+ label([0,3.95,-8.7],'◆    '+hp+' %    ◆','#ff7892')
+ let front=Math.min(5,eye[2]-.2)
+ path([[-12,0,-9],[12,0,-9],[12,0,front],[-12,0,front]],'#18243c')
+ for(let i=-9;i<=9;i++){
+ path([[i,0,-9],[i,0,front]],'#2a3c58',1)
+ if(i<=front)path([[-10,0,i],[10,0,i]],'#2a3c58',1)
+ }
+ for(let j of [-1,1]){
+ path([[j*5,0,-8],[j*5,0,front]],'#61e3e5',3)
+ for(let row=0;row<3;row++)for(let n=-7;n<front;n++){
+ let x=j*(6+row),y=row*.42
+ box(x,y+.44,n,.62,.85,.58,'#344463')
+ box(x,y+1.07,n,.41,.43,.41,'#877480')
+ if((row+n)%3===0)box(x-j*.38,y+1.23,n,.07,.61,.07,colors[(n+8)%4])
+ }
+ }
+ flush()
+ ring(0,-1,3.7,'#43587c',2);ring(0,-1,3.55,'#43587c',1)
+ if(p<2.5)ring(0,-4.4,.7+p*1.55,'#ff486a',4)
+ actor(0,-4.4,4,p)
+ for(let [i,[x,z]] of spots.entries()){
+ if(z>=eye[2]-.45)continue
+ actor(x,z,i,p)
+ if(i&&used[i]>=0&&p-used[i]<.52){
+ let f=(p-used[i])/.52
+ path([[x,1.3,z],[x*(1-f),1.3+.5*f,z+(-4.4-z)*f]],colors[i],4)
+ }
+ }
+ if(used[0]>=0&&p<2.85)path([[-2.6,0,-1],[2.6,0,-1],[2.6,2.2,-1],[-2.6,2.2,-1],[-2.6,0,-1]],colors[0],4)
+ if(p>=2.5&&p<2.85)path([[0,1.6,-4.4],[0,1,used[0]>=0?-1:2]],colors[4],9)
+ $('stats').textContent='BOSS '+hp+'%　•　ĐỘI '+life+'/3　•　LƯỢT '+(1+Math.floor(t/6))
+ $('bar').style.width=hp+'%'
+ $('msg').textContent=end?(hp===0?'Chiến thắng · Dark Knight đã bị hạ':'Đội hết sinh lực · Thử lại'):p<1?'Vòng đỏ lan rộng · Chuẩn bị phòng thủ':p<2.5?(used[0]>=0?'Khiên đã bật · Cả đội được bảo vệ':'Guardian dựng khiên ngay!'):p<3.1?(used[0]>=0?'Đã chặn đòn!':'Trúng đòn · Đội mất 1 điểm'):p<5.6?'Phản công! Blade áp sát · Archer và Caster hỗ trợ':'Rút về vị trí'
+ act.textContent=r<0?'Vào chơi':used[r]>=0?'✓ Đã dùng':skills[r]
+ act.disabled=end||paused||r>=0&&(used[r]>=0||!(r===0?p>=1&&p<2.5:p>=2.5&&p<5.6))
+}
+function tick(now){
+ let dt=Math.min(.08,(now-last)/1000);last=now
+ if(!paused&&!end){
+ let prev=t%6;t+=dt;let p=t%6
+ if(p<prev)used.fill(-10)
+ if(prev<2.5&&p>=2.5&&used[0]<0)life--
+ ;[1.6,3.12,3.85,4.62].forEach((time,i)=>{if(role.selectedIndex!==i+1&&p>=time)trigger(i)})
+ if(!life||!hp){end=true;play.textContent='Trận mới'}
+ }
+ draw();requestAnimationFrame(tick)
+}
+onresize=()=>{canvas.width=W=innerWidth;canvas.height=H=innerHeight}
+onresize();requestAnimationFrame(tick)
+</script></html>
