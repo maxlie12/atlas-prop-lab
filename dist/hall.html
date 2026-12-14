@@ -2,7 +2,7 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:#070d19;color:#edf7ff;font:14px system-ui}canvas{width:100%;height:100%;position:fixed;inset:0}header,footer{position:fixed;width:100%;display:flex;align-items:center;justify-content:space-between;padding:16px 3vw;background:linear-gradient(#070d19,transparent)}b{letter-spacing:3px}a{color:#92ffed;text-decoration:none}footer{bottom:0;flex-direction:column;background:linear-gradient(transparent,#070d19 65%);gap:9px;text-align:center}button,select{background:#142237;color:white;padding:10px;border:1px solid #364965;border-radius:8px;font:inherit;cursor:pointer}button:hover,#act{background:#78f5df;color:#061625}#msg{background:#091529e8;padding:8px 15px;border-radius:10px}#stats{font-weight:bold;font-variant-numeric:tabular-nums}#bar{height:5px;background:#ff5875;margin-top:7px}small{color:#acbfd9}@media(max-width:720px),(max-height:540px){body{font-size:11px}header,footer{padding:7px}button,select{padding:6px}header{flex-wrap:wrap;gap:5px}footer{gap:4px}b{letter-spacing:1px}}
 </style>
-<canvas></canvas><header><div><a href="index.html">‹ ATLAS</a>　<b>HALL / 01</b></div><div><span id="stats"></span><div id="bar"></div></div>
+<canvas></canvas><header><div><a href="index.html">‹ ATLAS</a>　<b>REALTIME</b></div><div><span id="stats"></span><div id="bar"></div></div>
 <button id="models">Meshy · GLB</button>
 <dialog id="studio" style="color:white;background:#122039;border:1px solid #428585;border-radius:14px;max-width:min(85vw,420px)">
 <b>ATLAS / NHÂN VẬT</b>
@@ -12,18 +12,19 @@
 <p id="info" role="status"></p>
 <button id="flip">Xoay 180°</button> <button id="clearModel">Gỡ mẫu</button> <button id="back">Về trận</button>
 </dialog>
-<select id="cam" aria-label="Góc máy"><option>Khán đài</option><option>Sau vai</option><option>Trên cao</option><option selected>Điện ảnh</option><option>Xoay 360°</option></select></header>
+<select id="cam" aria-label="Góc máy"><option>Khán đài</option><option>Sau vai</option><option>Trên cao</option><option>Điện ảnh</option><option>Xoay 360°</option></select></header>
 <footer><div id="msg"></div><div>
 <button id="play">Tạm dừng</button> <button id="reset">↻ Chơi lại</button>
-<select id="role" aria-label="Vai trò"><option>Xem tự động</option><option>Guardian</option><option>Blade</option><option>Archer</option><option>Caster</option></select>
-<button id="act">Vào chơi</button></div><small>Kéo để xoay　/　Space · Kỹ năng　/　C · Góc máy　/　Mô phỏng độc lập · Không kết nối ESP32</small></footer>
+<select id="role" aria-label="Vai trò"><option>0 · 5 AI</option><option>Guardian</option><option>Blade</option><option>Archer</option><option>Caster</option><option>Dark Knight</option></select>
+<button id="basic">Đánh</button> <button id="dodge">Né</button> <button id="act">Vào chơi</button></div><small>WASD di chuyển · Chuột trái đánh / phải kỹ năng · Space né · Shift + kéo xoay · Tab camera · 0 xem · P dừng</small>
+</small></footer>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"}}</script>
 <script>
 const $=id=>document.getElementById(id), canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d')
 const cam=$('cam'),role=$('role'),act=$('act'),play=$('play')
 const names=['Guardian','Blade','Archer','Caster'],skills=['Dựng khiên','Đột kích','Bắn sáng','Phép sáng']
 const colors=['#51ebee','#ffbc54','#84f394','#c994ff','#ff4268']
-let t,hp,life,used,paused,end,last=0,W,H,F,eye,s,c,queue
+let t,hp,used,paused,end,last=0,W,H,F,eye,s,c,queue
 const models=[],studio=$('studio'),slot=$('slot')
 let renderer,THREE,Loader,resume
 function statusModel(){
@@ -98,7 +99,7 @@ function renderModel(i,x,z,active,bob){
  if(clip)mixer.setTime(t-model.start)
  root.position.set(x,bob,z)
  root.rotation.x=active&&!special?(i===4?.17:-.17):0
- const base=i===4?0:Math.atan2(-x,-4.4-z)
+ const base=team[i].yaw
  root.rotation.y=base+model.flip
  camera.position.set(...eye);camera.rotation.set(-Math.asin(s),Math.atan2(sn,cs),0,"YXZ")
  camera.aspect=W/H;camera.fov=360/Math.PI*Math.atan(H/(2*F))
@@ -108,41 +109,153 @@ function renderModel(i,x,z,active,bob){
  ctx.drawImage(renderer.domElement,0,0)
 }
 
+names.push('Dark Knight')
+const ranges=[2,2.15,10,8,2.7],powers=[8,12,13,10,15],cooldowns=[.9,.65,1.15,1.25,1]
+const specials=['Khiên đội','Lướt chém','Tích lực','Vùng hồi máu','Địa chấn']
+let team,fx,keys={},held=false,aim=null,wave,zone,shield,phase,note,until
+const player=()=>role.selectedIndex-1,alive=a=>a.hp>0
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
+const clamp=(x,l,h)=>Math.min(h,Math.max(l,x))
 function restart(){
- t=0;hp=100;life=3;used=[-10,-10,-10,-10];paused=end=false;play.textContent='Tạm dừng'
+ team=[[-1,0,180],[1,0,130],[-3,3,105],[3,3,105],[0,-4,1420]].map(([x,z,max],i)=>({
+  x:x+Math.random()*.8-.4,z:z+Math.random()*.6-.3,max,hp:max,i,yaw:i===4?0:Math.PI,ready:.15+Math.random()*.45,skill:0,dodge:0,inv:0,hit:-2,threat:0,combo:0,charge:0,walk:false
+ }))
+ fx=[];wave=zone=null;shield=t=until=0;phase=1;paused=end=held=false;keys={};aim=null
+ used=Array(5).fill(-10);play.textContent='Tạm dừng'
 }
 restart()
 $('reset').onclick=restart
-play.onclick=()=>{if(end)return restart();paused=!paused;play.textContent=paused?'Tiếp tục':'Tạm dừng'}
-role.onchange=()=>{role.blur();restart()}
-function trigger(i){
- if(used[i]>=0||end)return
- used[i]=t%6
- if(i){
-  const perfect=role.selectedIndex===i+1&&Math.abs(used[i]-[0,3.12,3.85,4.62][i])<=.32
-  hp=Math.max(0,hp-(perfect?12:7))
+play.onclick=()=>{if(end)return restart();paused=!paused;held=false;play.textContent=paused?'Tiếp tục':'Tạm dừng'}
+function select(i){role.selectedIndex=i+1;held=false;aim=null;role.blur()}
+role.onchange=()=>select(player())
+cam.onchange=()=>cam.blur()
+function announce(str){note=str;until=t+.8}
+function move(a,x,z,d){
+ const l=Math.hypot(x,z)
+ if(!l)return
+ a.x=clamp(a.x+d*x/l,-4.55,4.55);a.z=clamp(a.z+d*z/l,-6.3,4.2)
+ a.walk=true
+}
+function target(a){
+ if(a.i!==4)return team[4]
+ if(player()!==4&&a.lock&&alive(a.lock)&&t<a.rethink)return a.lock
+ const priority=player()===4?-1:Math.floor(Math.random()*4)
+ const score=b=>dist(a,b)-Math.min(5,b.threat*.12)-(b.i===priority?5:0)
+ a.lock=team.slice(0,4).filter(alive).sort((b,c)=>score(b)-score(c))[0]
+ a.rethink=t+2.4+Math.random()*1.8
+ return a.lock
+}
+function hurt(a,b,n){
+ if(!alive(b)||t<b.inv)return
+ if(b.i<4&&shield>t&&dist(b,team[0])<3.6)n*=.25
+ b.hp=Math.max(0,b.hp-n);b.hit=t;a.threat+=n
+}
+function strike(a,b,boost=1){
+ if((a.i===4&&wave)||!b||a.ready>t||a.charge||!alive(a))return
+ const i=a.i
+ if(dist(a,b)>ranges[i]){if(i===player())announce('Ngoài tầm · Tiến gần hơn');return}
+ if(i===2&&i===player()&&aim&&dist(aim,b)>1.6){announce('Đưa tâm ngắm vào Boss');return}
+ a.combo=i===1&&t-used[i]<1.3?(a.combo+1)%3:0
+ a.ready=t+cooldowns[i]*(i===4?1-.12*(phase-1):1)
+ used[i]=t
+ fx.push({x:a.x,z:a.z,b,i,start:t})
+ hurt(a,b,powers[i]*boost*(1+a.combo*.3)*(i===4?1+.18*(phase-1):1))
+}
+function special(a){
+ if(!a||!alive(a)||paused||end||a.skill>t)return
+ const b=target(a)
+ if(!b)return
+ switch(a.i){
+ case 0:shield=t+2.8;break
+ case 1:move(a,b.x-a.x,b.z-a.z,clamp(dist(a,b)-1,0,3.4));a.ready=t;strike(a,b,2);break
+ case 2:a.charge=t+1.1;break
+ case 3:zone={x:a.x,z:a.z,until:t+4};break
+ case 4:wave={x:a.x,z:a.z,at:t+1.35,rad:3.3+.4*phase};break
  }
- if(!hp){end=true;play.textContent="Trận mới"}
+ used[a.i]=t;a.skill=t+[7,5,5,9,7-phase][a.i]
 }
-function action(){
- if(end||paused)return
- if(!role.selectedIndex){role.selectedIndex=1;restart();return}
- let i=role.selectedIndex-1,p=t%6
- if(i===0?p>=1&&p<2.5:p>=2.5&&p<5.6)trigger(i)
+function direction(){
+ let dx=(+!!keys.KeyD)-(+!!keys.KeyA),dz=(+!!keys.KeyS)-(+!!keys.KeyW)
+ return [dx*cs+dz*sn,dz*cs-dx*sn]
 }
-act.onclick=action
+function evade(){
+ const a=team[player()]
+ if(!a||!alive(a)||a.dodge>t||paused||end)return
+ let [x,z]=direction()
+ if(!x&&!z){x=-Math.sin(a.yaw);z=-Math.cos(a.yaw)}
+ move(a,x,z,1.75);a.inv=t+.42;a.dodge=t+2.2
+}
+function update(dt){
+ t+=dt
+ const boss=team[4]
+ phase=boss.hp<=boss.max*.2?3:boss.hp<=boss.max*.5?2:1
+ if(wave&&t>=wave.at){
+  for(const b of team.slice(0,4))if(dist(b,wave)<wave.rad)hurt(boss,b,24+phase*5)
+  wave=null
+ }
+ for(const a of team){
+  if(!alive(a))continue
+  const b=target(a),i=a.i
+  if(!b||!alive(b))continue
+  const d=dist(a,b),x=b.x-a.x,z=b.z-a.z
+  a.yaw=Math.atan2(x,z);a.walk=false;a.threat*=Math.exp(-dt*.42)
+  if(zone&&t<zone.until&&i<4&&dist(a,zone)<3)a.hp=Math.min(a.max,a.hp+dt*10)
+  if(a.charge&&t>=a.charge){a.charge=0;a.ready=t;strike(a,b,3)}
+  if(i===4&&wave)continue
+  if(i===player()){
+   move(a,...direction(),dt*(a.charge?1.5:3.65))
+   if(held)strike(a,b)
+  }else{
+   const retreat=i<4&&wave&&dist(a,wave)<wave.rad+.2&&shield<=t&&i!==0
+   if(retreat)move(a,a.x-wave.x,a.z-wave.z,dt*2.8)
+   else if(d>ranges[i]*.78)move(a,x,z,dt*(i===4?1.45+phase*.32:2.6))
+   else if((i===2||i===3)&&d<4)move(a,-x,-z,dt*2)
+   if((i===4&&d<3.1)||(i===0&&wave)||(i===1&&d<5)||(i===2&&d<9)||(i===3&&team.slice(0,4).some(o=>alive(o)&&o.hp<o.max*.78&&dist(a,o)<3)))special(a)
+   if(!(i===4&&wave))strike(a,b)
+  }
+ }
+ for(const a of team)for(const b of team)if(a.i<b.i&&alive(a)&&alive(b)){
+  let d=dist(a,b),gap=(b.i===4?1.3:.95)-d
+  if(gap>0){move(a,a.x-b.x||.001,a.z-b.z,gap/2);move(b,b.x-a.x,b.z-a.z,gap/2)}
+ }
+ fx=fx.filter(f=>t-f.start<.29)
+ if(!alive(boss)||!team.slice(0,4).some(alive)){end=true;held=false;play.textContent='Trận mới'}
+}
+function useSkill(){if(player()<0)select(0);else special(team[player()])}
+act.onclick=useSkill
+$('dodge').onclick=evade
+$('basic').onclick=()=>{if(player()>=0&&!paused&&!end){aim=null;const a=team[player()];strike(a,target(a))}}
 onkeydown=e=>{
- if(e.repeat||studio.open)return
- if(e.code==='KeyC')cam.selectedIndex=(cam.selectedIndex+1)%5
- if(e.code==='Space'){e.preventDefault();action()}
+ if(studio.open)return
+ const k=e.code
+ if(k==='Tab'||k==='Space')e.preventDefault()
+ keys[k]=true
+ if(e.repeat)return
+ if(/^Digit[0-5]$/.test(k))select(Number(k.slice(-1))-1)
+ if(k==='Tab'||k==='KeyC')cam.selectedIndex=(cam.selectedIndex+1)%5
+ if(k==='Space')evade()
+ if(k==='KeyE')useSkill()
+ if(k==='KeyP')play.onclick()
 }
+onkeyup=e=>delete keys[e.code]
+onblur=()=>{keys={};held=false;drag=null}
+
 function project([x,y,z]){
  let d=(eye[2]-z)*cs+(eye[0]-x)*sn,h=eye[1]-y,k=F/(d*c+h*s)
  return [W/2+((x-eye[0])*cs-(z-eye[2])*sn)*k,H*.46+(h*c-d*s)*k,k]
 }
 function path(points,color,width=0){
  let a=points.map(project)
- if(a.some(p=>p[2]<=0))return
+ if(a.some(p=>p[2]<=0)){
+  const clipped=[]
+  for(let j=0;j<points.length;j++){
+   const u=points[j],v=points[(j+1)%points.length],d=depth(eye)-depth(u),e=depth(eye)-depth(v)
+   if(d>.2)clipped.push(u)
+   if((d>.2)!==(e>.2))clipped.push(u.map((q,n)=>q+(v[n]-q)*(.2-d)/(e-d)))
+  }
+  if(clipped.length<2)return
+  a=clipped.map(project)
+ }
  ctx.beginPath();for(let p of a)ctx.lineTo(p[0],p[1])
  if(width){ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke()}
  else{ctx.fillStyle=color;ctx.fill()}
@@ -172,13 +285,13 @@ function flush(){
  queue=[]
 }
 function hero(x,z,i,p){
- const boss=i===4,k=boss?1.55:1,col=colors[i],age=boss?p-1:used[i]<0?10:p-used[i]
+ const boss=i===4,k=boss?1.55:1,col=colors[i],age=t-used[i]
  const power=Math.sin(Math.PI*Math.min(1,Math.max(0,age/(boss?2:i?.8:1.8))))
  const bob=.035*Math.sin(4*t+i)+power*.07,active=power>.1
  ring(x,z,k*.61,col,2)
  if(models[i])renderModel(i,x,z,active,bob)
  else{
- const yaw=boss?0:Math.atan2(-x,-4.4-z),u=Math.sin(yaw),v=Math.cos(yaw)
+ const yaw=team[i].yaw,u=Math.sin(yaw),v=Math.cos(yaw)
  function pt(a,b,d){return [x+k*(a*v+d*u),k*(b+bob),z+k*(d*v-a*u)]}
  function plate(a,b,r,R,color,flat=.8,n=8){
  const row=(o,w)=>Array.from({length:n},(_,j)=>pt(o[0]+w*Math.cos(j*6.283185/n),o[1],o[2]+flat*w*Math.sin(j*6.283185/n)))
@@ -189,7 +302,7 @@ function hero(x,z,i,p){
  }
  const armor=boss?'#663054':['#287a91','#99512f','#337356','#67408f'][i],steel=boss?'#362744':'#7586ac',dark='#182039'
  const torso=(a,b,r,R,c,d=.72)=>plate([0,a,0],[0,b,0],r,R,c,d)
- const run=i===1?power*Math.sin(age*15):0
+ const run=team[i].walk?.72*Math.sin(t*14):0
  for(let j of [-1,1]){
  const knee=[j*.19,.48,.13+j*run*.28],foot=[j*.23,.12,j*run*.48]
  plate(foot,knee,.13,.15,steel);plate(knee,[.14*j,.93,0],.12,.15,dark)
@@ -226,19 +339,38 @@ function hero(x,z,i,p){
 }
 let orbit=0,drag=null,cs=1,sn=0
 canvas.style.touchAction='none'
-canvas.onpointerdown=e=>{drag=e.clientX;canvas.setPointerCapture(e.pointerId)}
-canvas.onpointermove=e=>{if(drag===null)return;orbit+=(e.clientX-drag)*.009;drag=e.clientX;cam.selectedIndex=4}
-canvas.onpointerup=canvas.onpointercancel=()=>drag=null
+canvas.oncontextmenu=e=>e.preventDefault()
+canvas.onpointerdown=e=>{
+ canvas.setPointerCapture(e.pointerId)
+ if(e.button===1||e.shiftKey||player()<0){drag=e.clientX;return}
+ if(e.button===2)useSkill()
+ if(e.button===0&&!paused&&!end){held=true;point(e);const a=team[player()];strike(a,target(a))}
+}
+function point(e){
+ const y=(e.clientY-H*.46)/F,d=(eye[1]-1.4)*(c-y*s)/(s+y*c)
+ const x=(e.clientX-W/2)*(d*c+(eye[1]-1.4)*s)/F
+ aim={x:eye[0]+x*cs-d*sn,z:eye[2]-x*sn-d*cs}
+}
+canvas.onpointermove=e=>{
+ if(drag!==null){orbit+=(e.clientX-drag)*.009;drag=e.clientX;cam.selectedIndex=4}
+ else if(player()===2)point(e)
+}
+canvas.onpointerup=canvas.onpointercancel=()=>{drag=null;held=false}
+
 function depth([x,y,z]){return (x*sn+z*cs)*c+y*s}
 function draw(){
- let p=t%6,m=cam.selectedIndex,r=role.selectedIndex-1
- let spots=[[-1.25,0],[1.25,0],[-3.15,2.7],[3.15,2.7]]
- if(used[1]>=0)spots[1][1]-=2.35*Math.sin(Math.min(1,(p-used[1])/.65)*Math.PI)
- let focus=spots[Math.max(0,r)]
- eye=m===1?[focus[0]*.74,3.5,focus[1]+5.8]:m===2?[0,17,6]:[0,6.3,13]
+ let p=wave?1:4,m=cam.selectedIndex,r=player()
+ hp=Math.ceil(team[4].hp/team[4].max*100)
+ let who=team[r]||team[0],focus=[who.x,who.z]
+ eye=m===1?[focus[0],4.5,focus[1]+6.8]:m===2?[0,17,6]:[0,6.3,13]
  let angle=Math.atan2(eye[1]-1,eye[2]+(m===1?2:0))
+ if(m===1)angle=.49
  let az=m===3?.52*Math.sin(t*.65):m===4?orbit:0
  cs=Math.cos(az);sn=Math.sin(az)
+ if(m===1){
+  az=who.yaw+Math.PI;cs=Math.cos(az);sn=Math.sin(az)
+  eye=[who.x+sn*6.8,4.5,who.z+cs*6.8]
+ }
  if(m>=3){
   let distance=m===3?11.2+1.6*Math.cos(t*1.2):13
   eye=[sn*distance,5.2+Math.cos(t*.8)*.6,cs*distance-1]
@@ -256,7 +388,7 @@ function draw(){
  label([0,4.85,-8.7],'A T L A S','#a9ffee',Math.max(15,F/24))
  label([0,3.95,-8.7],'◆    '+hp+' %    ◆','#ff7892')
  }
- let front=m>=3?7:Math.min(6,eye[2]-.2)
+ let front=7
  path([[-12,0,-9],[12,0,-9],[12,0,front],[-12,0,front]],'#18243c')
  for(let i=-9;i<=9;i++){
  path([[i,0,-9],[i,0,front]],'#2a3c58',1)
@@ -281,54 +413,43 @@ function draw(){
   path([[3.8*Math.sin(a),.01,3.8*Math.cos(a)-1],[4.05*Math.sin(a),.01,4.05*Math.cos(a)-1]],'#67a3c9',2)
  }
  ring(0,-1,3.7,'#43587c',2);ring(0,-1,3.55,'#43587c',1)
- if(p<2.5)ring(0,-4.4,.7+p*1.55,'#ff486a',4)
- const cast=[...spots,[0,-4.4]].map(([x,z],i)=>({x,z,i}))
- cast.sort((a,b)=>depth([a.x,0,a.z])-depth([b.x,0,b.z]))
- for(let {x,z,i} of cast){
- if(project([x,1,z])[2]<=0)continue
- hero(x,z,i,p)
- if(i===4)continue
- if(i&&used[i]>=0&&p-used[i]<.52){
- let f=(p-used[i])/.52
- path([[x,1.3,z],[x*(1-f),1.3+.5*f,z+(-4.4-z)*f]],colors[i],4)
+ if(zone&&zone.until>t)ring(zone.x,zone.z,3,'#62ffaa',3)
+ if(wave){
+  ring(wave.x,wave.z,wave.rad,'#ff4769',4)
+  ring(wave.x,wave.z,wave.rad*(1-(wave.at-t)/1.35),'#ff8091',2)
  }
+ if(shield>t)ring(team[0].x,team[0].z,3.6,colors[0],4)
+ for(const a of team.filter(alive).sort((a,b)=>depth([a.x,0,a.z])-depth([b.x,0,b.z]))){
+  hero(a.x,a.z,a.i,p)
+  const [x,y,k]=project([a.x,(a.i===4?4.1:a.i===3?2.96:2.74),a.z])
+  if(k>0){
+   ctx.fillStyle='#05091b';ctx.fillRect(x-24,y-4,48,4)
+   ctx.fillStyle=t-a.hit<.15?'#ffffff':colors[a.i];ctx.fillRect(x-24,y-4,48*a.hp/a.max,4)
+  }
+  if(a.i===r)ring(a.x,a.z,1,'#ffffff',2)
+  if(a.inv>t||a.charge)ring(a.x,a.z,.8,'#fff291',3)
  }
- if(used[0]>=0&&p<2.85){
- path([[-2.6,0,-1],[2.6,0,-1],[2.6,2.2,-1],[-2.6,2.2,-1]],'#42fcff33')
- for(let j=-2;j<=2;j++)path([[j,0,-1],[j,2.2,-1]],'#7cffff77',1)
+ for(const f of fx){
+  const u=(t-f.start)/.29,b=f.b
+  path([[f.x,1.35,f.z],[b.x,1.4,b.z]],colors[f.i],4*(1-u)+1)
+  ring(b.x,b.z,.2+u*.75,colors[f.i],2)
  }
- for(let i=1;i<=3;i++){
- let f=(p-used[i]-.38)*2
- if(used[i]<0||f<0||f>1)continue
- for(let n=0;n<26;n++){
- let angle=n*2.4,d=f*(1+n%4)
- let point=q=>[Math.cos(angle)*d*q,1.7+Math.sin(angle)*d*q-f*f,-4.4+Math.cos(n)*f]
- path([point(.76),point(1)],colors[i],2)
- }
- }
- if(used[0]>=0&&p<2.85)path([[-2.6,0,-1],[2.6,0,-1],[2.6,2.2,-1],[-2.6,2.2,-1],[-2.6,0,-1]],colors[0],4)
- if(p>=2.5&&p<2.85)path([[0,1.6,-4.4],[0,1,used[0]>=0?-1:2]],colors[4],9)
- $('stats').textContent='BOSS '+hp+'%　•　ĐỘI '+life+'/3　•　LƯỢT '+(1+Math.floor(t/6))
+ if(r===2&&aim&&Number.isFinite(aim.x)&&Math.abs(aim.x)<20)ring(aim.x,aim.z,.45,dist(aim,team[4])<1.6?'#77ff88':'#ffffee',2)
+ const a=team[r],boss=team[4],n=team.slice(0,4).filter(alive).length
+ $('stats').textContent='BOSS '+hp+'% · '+['','I','II','CUỒNG NỘ'][phase]+' · '+n+'/4 · '+Math.floor(t)+'s'
  $('bar').style.width=hp+'%'
- $('msg').textContent=end?(hp===0?'Chiến thắng · Dark Knight đã bị hạ':'Đội hết sinh lực · Thử lại'):p<1?'Vòng đỏ lan rộng · Chuẩn bị phòng thủ':p<2.5?(used[0]>=0?'Khiên đã bật · Cả đội được bảo vệ':'Guardian dựng khiên ngay!'):p<3.1?(used[0]>=0?'Đã chặn đòn!':'Trúng đòn · Đội mất 1 điểm'):p<5.6?'Phản công! Blade áp sát · Archer và Caster hỗ trợ':'Rút về vị trí'
- act.textContent=r<0?'Vào chơi':used[r]>=0?'✓ Đã dùng':skills[r]
- if(r>0&&!end&&p>=2.5&&p<5.6){
-  const delta=[0,3.12,3.85,4.62][r]-p
-  $('msg').textContent=used[r]>=0?(Math.abs(used[r]-[0,3.12,3.85,4.62][r])<=.32?'Đúng nhịp · −12 HP':'Đã đánh · −7 HP'):Math.abs(delta)<=.32?'BẤM NGAY · −12 HP':delta>0?'Đợi '+(delta-.32).toFixed(1)+' giây để đánh mạnh':'Bấm để đánh thường · −7 HP'
- }
- act.disabled=end||paused||r>=0&&(used[r]>=0||!(r===0?p>=1&&p<2.5:p>=2.5&&p<5.6))
+ $('msg').textContent=end?(boss.hp?'Dark Knight thắng':'Đội Heroes thắng'):paused?'Đã tạm dừng':a&&!alive(a)?'Đã gục · Chọn vai khác hoặc 0 để xem':wave?'Địa chấn sau '+(wave.at-t).toFixed(1)+'s · Ra khỏi vòng đỏ':t<until?note:a?names[r]+' · '+Math.ceil(a.hp)+' HP · '+(a.charge?'Đang tích lực':r===2?'Ngắm vào Boss':r===1?'Combo ×'+(a.combo+1):'Mục tiêu '+names[target(a)?.i]):'5 AI đang đấu · Nhấn 1–5 để nhập vai'
+ act.textContent=a?specials[r]+(a.skill>t?' '+(a.skill-t).toFixed(1)+'s':''):'Vào chơi'
+ act.disabled=paused||end||!!a&&(!alive(a)||a.skill>t)
+ $('dodge').disabled=!a||!alive(a)||paused||end||a.dodge>t
+ $('basic').disabled=!a||!alive(a)||paused||end||a.ready>t
 }
 function tick(now){
  let dt=Math.min(.08,(now-last)/1000);last=now
- if(!paused&&!end){
- let prev=t%6;t+=dt;let p=t%6
- if(p<prev)used.fill(-10)
- if(prev<2.5&&p>=2.5&&used[0]<0)life--
- ;[1.6,3.12,3.85,4.62].forEach((time,i)=>{if(role.selectedIndex!==i+1&&p>=time)trigger(i)})
- if(!life||!hp){end=true;play.textContent='Trận mới'}
- }
+ while(dt>0&&!paused&&!end){const step=Math.min(dt,1/60);update(step);dt-=step}
  draw();requestAnimationFrame(tick)
 }
+
 onresize=()=>{canvas.width=W=innerWidth;canvas.height=H=innerHeight}
 onresize();requestAnimationFrame(tick)
 </script></html>
