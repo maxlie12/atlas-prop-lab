@@ -3,17 +3,111 @@
 *{box-sizing:border-box}body{margin:0;background:#070d19;color:#edf7ff;font:14px system-ui}canvas{width:100%;height:100%;position:fixed;inset:0}header,footer{position:fixed;width:100%;display:flex;align-items:center;justify-content:space-between;padding:16px 3vw;background:linear-gradient(#070d19,transparent)}b{letter-spacing:3px}a{color:#92ffed;text-decoration:none}footer{bottom:0;flex-direction:column;background:linear-gradient(transparent,#070d19 65%);gap:9px;text-align:center}button,select{background:#142237;color:white;padding:10px;border:1px solid #364965;border-radius:8px;font:inherit;cursor:pointer}button:hover,#act{background:#78f5df;color:#061625}#msg{background:#091529e8;padding:8px 15px;border-radius:10px}#stats{font-weight:bold;font-variant-numeric:tabular-nums}#bar{height:5px;background:#ff5875;margin-top:7px}small{color:#acbfd9}@media(max-width:720px),(max-height:540px){body{font-size:11px}header,footer{padding:7px}button,select{padding:6px}header{flex-wrap:wrap;gap:5px}footer{gap:4px}b{letter-spacing:1px}}
 </style>
 <canvas></canvas><header><div><a href="index.html">‹ ATLAS</a>　<b>HALL / 01</b></div><div><span id="stats"></span><div id="bar"></div></div>
+<button id="models">Meshy · GLB</button>
+<dialog id="studio" style="color:white;background:#122039;border:1px solid #428585;border-radius:14px;max-width:min(85vw,420px)">
+<b>ATLAS / NHÂN VẬT</b>
+<p>Chọn nhân vật toàn thân GLB có texture nhúng. Model chỉ dùng trong phiên này. Cần mạng để tải Three.js và trình duyệt hỗ trợ WebGL 2.</p>
+<select id="slot" aria-label="Vị trí model"><option>Guardian</option><option>Blade</option><option>Archer</option><option>Caster</option><option>Dark Knight</option></select>
+<button id="pick">Mở GLB</button><input hidden id="asset" type="file" accept=".glb">
+<p id="info" role="status"></p>
+<button id="flip">Xoay 180°</button> <button id="clearModel">Gỡ mẫu</button> <button id="back">Về trận</button>
+</dialog>
 <select id="cam" aria-label="Góc máy"><option>Khán đài</option><option>Sau vai</option><option>Trên cao</option></select></header>
 <footer><div id="msg"></div><div>
 <button id="play">Tạm dừng</button> <button id="reset">↻ Chơi lại</button>
 <select id="role" aria-label="Vai trò"><option>Xem tự động</option><option>Guardian</option><option>Blade</option><option>Archer</option><option>Caster</option></select>
 <button id="act">Vào chơi</button></div><small>Space · Kỹ năng　/　C · Góc máy　/　Mô phỏng độc lập · Không kết nối ESP32</small></footer>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"}}</script>
 <script>
 const $=id=>document.getElementById(id), canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d')
 const cam=$('cam'),role=$('role'),act=$('act'),play=$('play')
 const names=['Guardian','Blade','Archer','Caster'],skills=['Dựng khiên','Đột kích','Bắn sáng','Phép sáng']
 const colors=['#51ebee','#ffbc54','#84f394','#c994ff','#ff4268']
 let t,hp,life,used,paused,end,last=0,W,H,F,eye,s,c,queue
+const models=[],studio=$('studio'),slot=$('slot')
+let renderer,THREE,Loader,resume
+function statusModel(){
+ const model=models[slot.selectedIndex]
+ $('info').textContent=model?model.name+' · '+model.description:'Đang dùng nhân vật mặc định'
+ $('flip').disabled=$('clearModel').disabled=!model
+}
+$('models').onclick=()=>{resume=!paused;paused=true;statusModel();studio.showModal()}
+studio.onclose=()=>{paused=!resume}
+$('back').onclick=()=>studio.close()
+slot.onchange=statusModel
+$('pick').onclick=()=>$('asset').click()
+$('flip').onclick=()=>{models[slot.selectedIndex].flip+=Math.PI}
+function release(model){
+ model?.root.traverse(node=>{
+  node.geometry?.dispose()
+  for(const mat of [].concat(node.material||[])){
+   for(const value of Object.values(mat))if(value?.isTexture)value.dispose()
+   mat.dispose()
+  }
+ })
+}
+$('clearModel').onclick=()=>{release(models[slot.selectedIndex]);delete models[slot.selectedIndex];statusModel()}
+$('asset').onchange=async event=>{
+ const file=event.target.files[0],i=slot.selectedIndex
+ if(!file)return
+ event.target.value=''
+ $('pick').disabled=slot.disabled=true
+ $('info').textContent='Đang đọc '+file.name
+ try{
+  if(file.size>40*1024*1024)throw Error('Hãy xuất GLB dưới 40 MB')
+  const bytes=await file.arrayBuffer()
+  if(new DataView(bytes).getUint32(0,true)!==0x46546c67)throw Error('File không phải GLB')
+  if(!renderer){
+   THREE=await import('three')
+   Loader=(await import('https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/loaders/GLTFLoader.js')).GLTFLoader
+   renderer=new THREE.WebGLRenderer({alpha:true,antialias:true})
+  }
+  const manager=new THREE.LoadingManager()
+  manager.setURLModifier(url=>{
+   if(!/^(blob:|data:)/.test(url))throw Error('Cần nhúng texture vào GLB')
+   return url
+  })
+  const {scene:mesh,animations}=await new Loader(manager).parseAsync(bytes,'')
+  const bounds=new THREE.Box3().setFromObject(mesh),h=bounds.max.y-bounds.min.y
+  if(!(h>0&&isFinite(h)))throw Error('Model không có chiều cao hợp lệ')
+  const center=bounds.getCenter(new THREE.Vector3())
+  mesh.position.sub(new THREE.Vector3(center.x,bounds.min.y,center.z))
+  const root=new THREE.Group(),scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera()
+  root.add(mesh);root.scale.setScalar((i===4?3.1:1.95)/h)
+  const key=new THREE.DirectionalLight(0xffeddc,2.6)
+  key.position.set(4,7,4)
+  scene.add(root,key,new THREE.HemisphereLight(0xe0faff,0x9585b3,1.9))
+  const mixer=new THREE.AnimationMixer(mesh)
+  const special=animations.find(a=>(i===0?/block|guard|shield/i:/attack|cast|slash|shoot|punch/i).test(a.name))
+  const idle=animations.find(a=>/idle|stand|breath/i.test(a.name))||animations.find(a=>a!==special)
+  release(models[i])
+  models[i]={flip:0,name:file.name,description:[idle?.name,special?.name].filter(Boolean).join(' / ')||'Dáng tĩnh',scene,camera,root,mixer,idle,special}
+  statusModel()
+ }catch(err){$('info').textContent='Không nạp được · '+err.message+' · Giữ nhân vật hiện tại'}
+ finally{slot.disabled=$('pick').disabled=false}
+}
+function renderModel(i,x,z,active,bob){
+ const model=models[i],{camera,scene,root,mixer,idle,special}=model
+ const clip=active&&special?special:idle
+ if(clip!==model.current){
+  mixer.stopAllAction()
+  if(clip)mixer.clipAction(clip).reset().play()
+  model.current=clip;model.start=t
+ }
+ if(t<model.start)model.start=t
+ if(clip)mixer.setTime(t-model.start)
+ root.position.set(x,bob,z)
+ root.rotation.x=active&&!special?(i===4?.17:-.17):0
+ const base=i===4?0:Math.atan2(-x,-4.4-z)
+ root.rotation.y=base+model.flip
+ camera.position.set(...eye);camera.rotation.x=-Math.asin(s)
+ camera.aspect=W/H;camera.fov=360/Math.PI*Math.atan(H/(2*F))
+ camera.updateProjectionMatrix()
+ if(renderer.domElement.width!==W||renderer.domElement.height!==H)renderer.setSize(W,H,false)
+ renderer.render(scene,camera)
+ ctx.drawImage(renderer.domElement,0,0)
+}
+
 function restart(){
  t=0;hp=100;life=3;used=[-10,-10,-10,-10];paused=end=false;play.textContent='Tạm dừng'
 }
@@ -24,7 +118,10 @@ role.onchange=()=>{role.blur();restart()}
 function trigger(i){
  if(used[i]>=0||end)return
  used[i]=t%6
- if(i)hp=Math.max(0,hp-7)
+ if(i){
+  const perfect=role.selectedIndex===i+1&&Math.abs(used[i]-[0,3.12,3.85,4.62][i])<=.32
+  hp=Math.max(0,hp-(perfect?12:7))
+ }
  if(!hp){end=true;play.textContent="Trận mới"}
 }
 function action(){
@@ -35,7 +132,7 @@ function action(){
 }
 act.onclick=action
 onkeydown=e=>{
- if(e.repeat)return
+ if(e.repeat||studio.open)return
  if(e.code==='KeyC')cam.selectedIndex=(cam.selectedIndex+1)%3
  if(e.code==='Space'){e.preventDefault();action()}
 }
@@ -80,6 +177,11 @@ function actor(x,z,i,p){
  let step=i===1&&active?Math.sin((p-used[i])*Math.PI/.65):0
  function part(X,Y,Z,a,b,d,color,angle){box(x+X*k,(Y+bob)*k,z+Z*k,a*k,b*k,d*k,color,angle)}
  ring(x,z,.55*k,col,2)
+ if(models[i]){
+  renderModel(i,x,z,active,bob)
+  label([x,2.32*k,z],boss?'DARK KNIGHT':names[i],col,W<650?10:13)
+  return
+ }
  for(let j of [-1,1]){
  part(j*.16,.42,j*.16*step,.21,.78,.24,'#384762',j*.5*step)
  part(j*.16,.1,j*.3*step,.25,.18,.36,'#182032')
@@ -149,6 +251,10 @@ function draw(){
  $('bar').style.width=hp+'%'
  $('msg').textContent=end?(hp===0?'Chiến thắng · Dark Knight đã bị hạ':'Đội hết sinh lực · Thử lại'):p<1?'Vòng đỏ lan rộng · Chuẩn bị phòng thủ':p<2.5?(used[0]>=0?'Khiên đã bật · Cả đội được bảo vệ':'Guardian dựng khiên ngay!'):p<3.1?(used[0]>=0?'Đã chặn đòn!':'Trúng đòn · Đội mất 1 điểm'):p<5.6?'Phản công! Blade áp sát · Archer và Caster hỗ trợ':'Rút về vị trí'
  act.textContent=r<0?'Vào chơi':used[r]>=0?'✓ Đã dùng':skills[r]
+ if(r>0&&!end&&p>=2.5&&p<5.6){
+  const delta=[0,3.12,3.85,4.62][r]-p
+  $('msg').textContent=used[r]>=0?(Math.abs(used[r]-[0,3.12,3.85,4.62][r])<=.32?'Đúng nhịp · −12 HP':'Đã đánh · −7 HP'):Math.abs(delta)<=.32?'BẤM NGAY · −12 HP':delta>0?'Đợi '+(delta-.32).toFixed(1)+' giây để đánh mạnh':'Bấm để đánh thường · −7 HP'
+ }
  act.disabled=end||paused||r>=0&&(used[r]>=0||!(r===0?p>=1&&p<2.5:p>=2.5&&p<5.6))
 }
 function tick(now){
