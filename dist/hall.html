@@ -16,7 +16,7 @@
 <footer><div id="msg"></div><div>
 <button id="play">Tạm dừng</button> <button id="reset">↻ Chơi lại</button>
 <select id="role" aria-label="Vai trò"><option>0 · 5 AI</option><option>Guardian</option><option>Blade</option><option>Archer</option><option>Caster</option><option>Dark Knight</option></select>
-<button id="basic">Đánh</button> <button id="dodge">Né</button> <button id="act">Vào chơi</button></div><small>WASD di chuyển · Chuột trái đánh / phải kỹ năng · Space né · Shift + kéo xoay · Tab camera · 0 xem · P dừng</small>
+<button id="basic">Đánh</button> <button id="dodge">Né</button> <button id="q">Q</button> <button id="ult">R</button> <button id="act">Vào chơi</button></div><small>WASD di chuyển · Chuột trái đánh / phải hoặc E · Q kỹ năng 2 · R giáp Boss · Space né · Shift + kéo xoay · Tab camera · 0 xem · P dừng</small>
 </small></footer>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"}}</script>
 <script>
@@ -116,11 +116,42 @@ let team,fx,keys={},held=false,aim=null,wave,zone,shield,phase,note,until
 const player=()=>role.selectedIndex-1,alive=a=>a.hp>0
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 const clamp=(x,l,h)=>Math.min(h,Math.max(l,x))
+const second=['Khiêu khích','Bão kiếm','Mưa sao','Ấn suy yếu','Bóng đêm']
+let effects,taunt,curse,armor
+function cast(a,name,center=a,rad=1.8,duration=1.2,color=colors[a.i]){
+ effects.push({i:a.i,name,x:center.x,z:center.z,rad,start:t,duration,color})
+ used[a.i]=t
+ announce(names[a.i]+' · '+name)
+}
+function extra(a){
+ if(!a||!alive(a)||paused||end||t<a.q||a.charge||a.i===4&&wave)return
+ const b=target(a),i=a.i
+ if(!b)return
+ if(i===1&&dist(a,b)>2.9){if(player()===1)announce('Bão kiếm · Cần áp sát');return}
+ a.q=t+[9,7,8,10,8][i]
+ if(i===0){taunt=t+2.3;a.inv=t+.7;cast(a,second[i],a,3.4,2.3)}
+ if(i===1){cast(a,second[i],a,2.9,1);hurt(a,b,28)}
+ if(i===2){cast(a,second[i],b,2.2,1.4);a.rain={x:b.x,z:b.z,at:t+.85}}
+ if(i===3){curse=t+3;cast(a,second[i],b,1.5,3)}
+ if(i===4){
+  const victim=team.slice(0,4).filter(alive).sort((u,v)=>dist(v,a)-dist(u,a))[0]
+  wave={x:victim.x,z:victim.z,at:t+1.05,rad:2.55,jump:true}
+  cast(a,second[i],victim,2.55,1.05)
+ }
+}
+function ultimate(a){
+ if(!a||a.i!==4||!alive(a)||paused||end||wave||a.r>t)return
+ a.r=t+13;armor=t+3.5
+ cast(a,'Giáp hắc ám',a,2.2,3.5,'#ff9747')
+}
+$('q').onclick=()=>extra(team[player()])
+$('ult').onclick=()=>ultimate(team[player()])
+
 function restart(){
- team=[[-1,0,180],[1,0,130],[-3,3,105],[3,3,105],[0,-4,1420]].map(([x,z,max],i)=>({
-  x:x+Math.random()*.8-.4,z:z+Math.random()*.6-.3,max,hp:max,i,yaw:i===4?0:Math.PI,ready:.15+Math.random()*.45,skill:0,dodge:0,inv:0,hit:-2,threat:0,combo:0,charge:0,walk:false
+ team=[[-1,0,180],[1,0,130],[-3,3,105],[3,3,105],[0,-4,1520]].map(([x,z,max],i)=>({
+  x:x+Math.random()*.8-.4,z:z+Math.random()*.6-.3,max,hp:max,i,yaw:i===4?0:Math.PI,ready:.15+Math.random()*.45,q:1.5+i*.54,r:5,skill:0,dodge:0,inv:0,hit:-2,threat:0,combo:0,charge:0,walk:false
  }))
- fx=[];wave=zone=null;shield=t=until=0;phase=1;paused=end=held=false;keys={};aim=null
+ effects=[];armor=taunt=curse=0;fx=[];wave=zone=null;shield=t=until=0;phase=1;paused=end=held=false;keys={};aim=null
  used=Array(5).fill(-10);play.textContent='Tạm dừng'
 }
 restart()
@@ -138,6 +169,7 @@ function move(a,x,z,d){
 }
 function target(a){
  if(a.i!==4)return team[4]
+ if(player()!==4&&t<taunt&&alive(team[0]))return team[0]
  if(player()!==4&&a.lock&&alive(a.lock)&&t<a.rethink)return a.lock
  const priority=player()===4?-1:Math.floor(Math.random()*4)
  const score=b=>dist(a,b)-Math.min(5,b.threat*.12)-(b.i===priority?5:0)
@@ -148,6 +180,7 @@ function target(a){
 function hurt(a,b,n){
  if(!alive(b)||t<b.inv)return
  if(b.i<4&&shield>t&&dist(b,team[0])<3.6)n*=.25
+ if(b.i===4)n*=(armor>t?.48:1)*(curse>t?1.22:1)
  b.hp=Math.max(0,b.hp-n);b.hit=t;a.threat+=n
 }
 function strike(a,b,boost=1){
@@ -162,7 +195,7 @@ function strike(a,b,boost=1){
  hurt(a,b,powers[i]*boost*(1+a.combo*.3)*(i===4?1+.18*(phase-1):1))
 }
 function special(a){
- if(!a||!alive(a)||paused||end||a.skill>t)return
+ if(!a||!alive(a)||paused||end||a.skill>t||a.charge||a.i===4&&wave)return
  const b=target(a)
  if(!b)return
  switch(a.i){
@@ -172,7 +205,7 @@ function special(a){
  case 3:zone={x:a.x,z:a.z,until:t+4};break
  case 4:wave={x:a.x,z:a.z,at:t+1.35,rad:3.3+.4*phase};break
  }
- used[a.i]=t;a.skill=t+[7,5,5,9,7-phase][a.i]
+ cast(a,specials[a.i],a,[3.6,1.6,1,3,2][a.i],[2.8,.8,1.1,4,1.35][a.i]);a.skill=t+[7,5,5,9,7-phase][a.i]
 }
 function direction(){
  let dx=(+!!keys.KeyD)-(+!!keys.KeyA),dz=(+!!keys.KeyS)-(+!!keys.KeyW)
@@ -180,7 +213,7 @@ function direction(){
 }
 function evade(){
  const a=team[player()]
- if(!a||!alive(a)||a.dodge>t||paused||end)return
+ if(!a||a.i===4&&wave||!alive(a)||a.dodge>t||paused||end)return
  let [x,z]=direction()
  if(!x&&!z){x=-Math.sin(a.yaw);z=-Math.cos(a.yaw)}
  move(a,x,z,1.75);a.inv=t+.42;a.dodge=t+2.2
@@ -189,8 +222,16 @@ function update(dt){
  t+=dt
  const boss=team[4]
  phase=boss.hp<=boss.max*.2?3:boss.hp<=boss.max*.5?2:1
+ effects=effects.filter(f=>t-f.start<f.duration)
+ const archer=team[2]
+ if(archer.rain&&t>=archer.rain.at){
+  if(dist(archer.rain,boss)<2.2)hurt(archer,boss,32)
+  archer.rain=null
+ }
  if(wave&&t>=wave.at){
-  for(const b of team.slice(0,4))if(dist(b,wave)<wave.rad)hurt(boss,b,24+phase*5)
+  if(wave.jump){boss.x=wave.x;boss.z=wave.z}
+  cast(boss,wave.jump?'Giáng xuống':'Sóng xung kích',wave,wave.rad,.65,'#ff673d')
+  for(const b of team.slice(0,4))if(dist(b,wave)<wave.rad)hurt(boss,b,wave.jump?22+phase*4:30+phase*6)
   wave=null
  }
  for(const a of team){
@@ -210,7 +251,10 @@ function update(dt){
    if(retreat)move(a,a.x-wave.x,a.z-wave.z,dt*2.8)
    else if(d>ranges[i]*.78)move(a,x,z,dt*(i===4?1.45+phase*.32:2.6))
    else if((i===2||i===3)&&d<4)move(a,-x,-z,dt*2)
-   if((i===4&&d<3.1)||(i===0&&wave)||(i===1&&d<5)||(i===2&&d<9)||(i===3&&team.slice(0,4).some(o=>alive(o)&&o.hp<o.max*.78&&dist(a,o)<3)))special(a)
+   if(i===4&&a.r<=t){ultimate(a);a.ready=t+.3;continue}
+   if(i===4&&a.q<=t&&(a.skill>t+.4||d>=3.1)){extra(a);continue}
+   if((i===0&&!wave&&d<4)||(i===1&&d<2.8)||(i===2&&!a.charge)||(i===3&&d<9))extra(a)
+   if((i===4&&(d<3.1||t>5&&a.q<=t))||(i===0&&wave)||(i===1&&d<5)||(i===2&&d<9)||(i===3&&team.slice(0,4).some(o=>alive(o)&&o.hp<o.max*.78&&dist(a,o)<3)))special(a)
    if(!(i===4&&wave))strike(a,b)
   }
  }
@@ -234,6 +278,8 @@ onkeydown=e=>{
  if(/^Digit[0-5]$/.test(k))select(Number(k.slice(-1))-1)
  if(k==='Tab'||k==='KeyC')cam.selectedIndex=(cam.selectedIndex+1)%5
  if(k==='Space')evade()
+ if(k==='KeyQ')extra(team[player()])
+ if(k==='KeyR')ultimate(team[player()])
  if(k==='KeyE')useSkill()
  if(k==='KeyP')play.onclick()
 }
@@ -413,6 +459,35 @@ function draw(){
   path([[3.8*Math.sin(a),.01,3.8*Math.cos(a)-1],[4.05*Math.sin(a),.01,4.05*Math.cos(a)-1]],'#67a3c9',2)
  }
  ring(0,-1,3.7,'#43587c',2);ring(0,-1,3.55,'#43587c',1)
+ for(const f of effects){
+  const u=(t-f.start)/f.duration,c=f.color
+  const {x,z}=f.name==='Giáp hắc ám'||f.name==='Ấn suy yếu'?team[4]:f
+  const rad=f.rad*(.25+.75*Math.min(1,u*3))
+  ring(x,z,rad,c,2)
+  for(let j=0;j<12;j++){
+   const theta=j*Math.PI/6+u*4,X=x+Math.sin(theta)*rad,Z=z+Math.cos(theta)*rad
+   const h=(1-u)*1.7+.4
+   if(f.name==='Mưa sao'){
+    const y=6*(1-((u*2+j*.13)%1))
+    path([[X,y,Z],[X+.22,y+1.3,Z]],c,3)
+   }else if(f.name==='Bão kiếm'||f.name==='Lướt chém'){
+    path([[X,.5+j%3*.4,Z],[x+rad*Math.sin(theta+.55),1,z+rad*Math.cos(theta+.55)]],c,5)
+   }else if(f.name==='Vùng hồi máu'){
+    path([[X,u*2,Z],[X,u*2+.3,Z]],'#65ffbb',3)
+    path([[X-.16,u*2+.15,Z],[X+.16,u*2+.15,Z]],'#65ffbb',3)
+   }else{
+    path([[X,0,Z],[X,h,Z],[x+rad*Math.sin(theta+.52),h,z+rad*Math.cos(theta+.52)],[x+rad*Math.sin(theta+.52),0,z+rad*Math.cos(theta+.52)]],c+'28')
+    path([[X,0,Z],[X,h,Z]],c,2)
+   }
+  }
+ }
+ if(wave){
+  for(let j=0;j<32;j++){
+   const a=j*Math.PI/16,b=a+Math.PI/16
+   path([[wave.x,.04,wave.z],[wave.x+wave.rad*Math.cos(a),.04,wave.z+wave.rad*Math.sin(a)],[wave.x+wave.rad*Math.cos(b),.04,wave.z+wave.rad*Math.sin(b)]],'#ff254a45')
+  }
+ }
+
  if(zone&&zone.until>t)ring(zone.x,zone.z,3,'#62ffaa',3)
  if(wave){
   ring(wave.x,wave.z,wave.rad,'#ff4769',4)
@@ -435,12 +510,25 @@ function draw(){
   ring(b.x,b.z,.2+u*.75,colors[f.i],2)
  }
  if(r===2&&aim&&Number.isFinite(aim.x)&&Math.abs(aim.x)<20)ring(aim.x,aim.z,.45,dist(aim,team[4])<1.6?'#77ff88':'#ffffee',2)
+ for(const f of effects){
+  if(t-f.start<1.1){
+   const unit=team[f.i]
+   label([unit.x,(f.i===4?4.5:3.12)+.55*(t-f.start),unit.z],f.name,f.color,15)
+  }
+ }
  const a=team[r],boss=team[4],n=team.slice(0,4).filter(alive).length
  $('stats').textContent='BOSS '+hp+'% · '+['','I','II','CUỒNG NỘ'][phase]+' · '+n+'/4 · '+Math.floor(t)+'s'
  $('bar').style.width=hp+'%'
- $('msg').textContent=end?(boss.hp?'Dark Knight thắng':'Đội Heroes thắng'):paused?'Đã tạm dừng':a&&!alive(a)?'Đã gục · Chọn vai khác hoặc 0 để xem':wave?'Địa chấn sau '+(wave.at-t).toFixed(1)+'s · Ra khỏi vòng đỏ':t<until?note:a?names[r]+' · '+Math.ceil(a.hp)+' HP · '+(a.charge?'Đang tích lực':r===2?'Ngắm vào Boss':r===1?'Combo ×'+(a.combo+1):'Mục tiêu '+names[target(a)?.i]):'5 AI đang đấu · Nhấn 1–5 để nhập vai'
- act.textContent=a?specials[r]+(a.skill>t?' '+(a.skill-t).toFixed(1)+'s':''):'Vào chơi'
- act.disabled=paused||end||!!a&&(!alive(a)||a.skill>t)
+ $('msg').textContent=end?(boss.hp?'Dark Knight thắng':'Đội Heroes thắng'):paused?'Đã tạm dừng':a&&!alive(a)?'Đã gục · Chọn vai khác hoặc 0 để xem':wave?(wave.jump?'Bóng đêm sau ':'Địa chấn sau ')+(wave.at-t).toFixed(1)+'s · Ra khỏi vòng đỏ':t<until?note:a?names[r]+' · '+Math.ceil(a.hp)+' HP · '+(a.charge?'Đang tích lực':r===2?'Ngắm vào Boss':r===1?'Combo ×'+(a.combo+1):'Mục tiêu '+names[target(a)?.i]):effects.length?effects.slice(-2).map(f=>names[f.i]+' · '+f.name).join('   /   '):'5 AI đang đấu · Nhấn 1–5 để nhập vai'
+ $('q').hidden=!a;$('ult').hidden=r!==4
+ if(a){
+  $('q').textContent='Q · '+second[r]+(a.q>t?' '+(a.q-t).toFixed(1)+'s':'')
+  $('ult').textContent='R · Giáp hắc ám'+(a.r>t?' '+(a.r-t).toFixed(1)+'s':'')
+  $('q').disabled=paused||end||!alive(a)||a.q>t||!!a.charge||!!(r===4&&wave)
+  $('ult').disabled=paused||end||!alive(a)||a.r>t||!!wave
+ }
+ act.textContent=a?'E · '+specials[r]+(a.skill>t?' '+(a.skill-t).toFixed(1)+'s':''):'Vào chơi'
+ act.disabled=paused||end||!!a&&(!alive(a)||a.skill>t||!!a.charge||!!(r===4&&wave))
  $('dodge').disabled=!a||!alive(a)||paused||end||a.dodge>t
  $('basic').disabled=!a||!alive(a)||paused||end||a.ready>t
 }
