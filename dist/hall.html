@@ -12,11 +12,11 @@
 <p id="info" role="status"></p>
 <button id="flip">Xoay 180°</button> <button id="clearModel">Gỡ mẫu</button> <button id="back">Về trận</button>
 </dialog>
-<select id="cam" aria-label="Góc máy"><option>Khán đài</option><option>Sau vai</option><option>Trên cao</option></select></header>
+<select id="cam" aria-label="Góc máy"><option>Khán đài</option><option>Sau vai</option><option>Trên cao</option><option selected>Điện ảnh</option><option>Xoay 360°</option></select></header>
 <footer><div id="msg"></div><div>
 <button id="play">Tạm dừng</button> <button id="reset">↻ Chơi lại</button>
 <select id="role" aria-label="Vai trò"><option>Xem tự động</option><option>Guardian</option><option>Blade</option><option>Archer</option><option>Caster</option></select>
-<button id="act">Vào chơi</button></div><small>Space · Kỹ năng　/　C · Góc máy　/　Mô phỏng độc lập · Không kết nối ESP32</small></footer>
+<button id="act">Vào chơi</button></div><small>Kéo để xoay　/　Space · Kỹ năng　/　C · Góc máy　/　Mô phỏng độc lập · Không kết nối ESP32</small></footer>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"}}</script>
 <script>
 const $=id=>document.getElementById(id), canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d')
@@ -100,7 +100,7 @@ function renderModel(i,x,z,active,bob){
  root.rotation.x=active&&!special?(i===4?.17:-.17):0
  const base=i===4?0:Math.atan2(-x,-4.4-z)
  root.rotation.y=base+model.flip
- camera.position.set(...eye);camera.rotation.x=-Math.asin(s)
+ camera.position.set(...eye);camera.rotation.set(-Math.asin(s),Math.atan2(sn,cs),0,"YXZ")
  camera.aspect=W/H;camera.fov=360/Math.PI*Math.atan(H/(2*F))
  camera.updateProjectionMatrix()
  if(renderer.domElement.width!==W||renderer.domElement.height!==H)renderer.setSize(W,H,false)
@@ -133,12 +133,12 @@ function action(){
 act.onclick=action
 onkeydown=e=>{
  if(e.repeat||studio.open)return
- if(e.code==='KeyC')cam.selectedIndex=(cam.selectedIndex+1)%3
+ if(e.code==='KeyC')cam.selectedIndex=(cam.selectedIndex+1)%5
  if(e.code==='Space'){e.preventDefault();action()}
 }
 function project([x,y,z]){
- let d=eye[2]-z,h=eye[1]-y,k=F/(d*c+h*s)
- return [W/2+(x-eye[0])*k,H*.46+(h*c-d*s)*k,k]
+ let d=(eye[2]-z)*cs+(eye[0]-x)*sn,h=eye[1]-y,k=F/(d*c+h*s)
+ return [W/2+((x-eye[0])*cs-(z-eye[2])*sn)*k,H*.46+(h*c-d*s)*k,k]
 }
 function path(points,color,width=0){
  let a=points.map(project)
@@ -162,8 +162,8 @@ function box(x,y,z,a,b,d,color,angle=0){
  })
  ;[[0,1,3,2],[4,5,7,6],[2,3,7,6],[0,1,5,4],[0,2,6,4],[1,3,7,5]].forEach((ids,j)=>{
  let pts=ids.map(i=>v[i])
- let depth=pts.reduce((n,p)=>n+p[2]*c+p[1]*s,0)/4
- queue.push([depth,pts,color,['66','22','00','99','55','44'][j]])
+ let order=pts.reduce((n,p)=>n+depth(p),0)/4
+ queue.push([order,pts,color,['66','22','00','99','55','44'][j]])
  })
 }
 function flush(){
@@ -171,45 +171,82 @@ function flush(){
  for(let [,p,col,shade] of queue){path(p,col);if(shade!=='00')path(p,'#02091c'+shade)}
  queue=[]
 }
-function actor(x,z,i,p){
- let boss=i===4,k=boss?1.48:1,col=colors[i],bob=.04*Math.sin(t*5+i)
- let active=boss?p>1&&p<2.6:used[i]>=0&&p-used[i]<(i?.65:2)
- let step=i===1&&active?Math.sin((p-used[i])*Math.PI/.65):0
- function part(X,Y,Z,a,b,d,color,angle){box(x+X*k,(Y+bob)*k,z+Z*k,a*k,b*k,d*k,color,angle)}
- ring(x,z,.55*k,col,2)
- if(models[i]){
-  renderModel(i,x,z,active,bob)
-  label([x,2.32*k,z],boss?'DARK KNIGHT':names[i],col,W<650?10:13)
-  return
+function hero(x,z,i,p){
+ const boss=i===4,k=boss?1.55:1,col=colors[i],age=boss?p-1:used[i]<0?10:p-used[i]
+ const power=Math.sin(Math.PI*Math.min(1,Math.max(0,age/(boss?2:i?.8:1.8))))
+ const bob=.035*Math.sin(4*t+i)+power*.07,active=power>.1
+ ring(x,z,k*.61,col,2)
+ if(models[i])renderModel(i,x,z,active,bob)
+ else{
+ const yaw=boss?0:Math.atan2(-x,-4.4-z),u=Math.sin(yaw),v=Math.cos(yaw)
+ function pt(a,b,d){return [x+k*(a*v+d*u),k*(b+bob),z+k*(d*v-a*u)]}
+ function plate(a,b,r,R,color,flat=.8,n=8){
+ const row=(o,w)=>Array.from({length:n},(_,j)=>pt(o[0]+w*Math.cos(j*6.283185/n),o[1],o[2]+flat*w*Math.sin(j*6.283185/n)))
+ const A=row(a,r),B=row(b,R)
+ function face(points,shade){queue.push([points.reduce((sum,h)=>sum+depth(h),0)/points.length,points,color,shade])}
+ face(B,'00');face(A,'88')
+ for(let j=0;j<n;j++){let l=(j+1)%n;face([A[j],B[j],B[l],A[l]],['11','33','55','88','99','66','33','00'][j%8])}
  }
+ const armor=boss?'#663054':['#287a91','#99512f','#337356','#67408f'][i],steel=boss?'#362744':'#7586ac',dark='#182039'
+ const torso=(a,b,r,R,c,d=.72)=>plate([0,a,0],[0,b,0],r,R,c,d)
+ const run=i===1?power*Math.sin(age*15):0
  for(let j of [-1,1]){
- part(j*.16,.42,j*.16*step,.21,.78,.24,'#384762',j*.5*step)
- part(j*.16,.1,j*.3*step,.25,.18,.36,'#182032')
- part(j*.42,1.35,0,.29,.28,.45,col)
- part(j*.43,active?1.31:1.02,active?(boss?.36:-.36):0,.18,.72,.22,'#64738d',active?1.48:j*.15)
- part(j*.43,active?1.33:.74,active?(boss?.7:-.7):0,.22,.19,.23,col)
+ const knee=[j*.19,.48,.13+j*run*.28],foot=[j*.23,.12,j*run*.48]
+ plate(foot,knee,.13,.15,steel);plate(knee,[.14*j,.93,0],.12,.15,dark)
+ plate([foot[0],0,foot[2]+.07],foot,.16,.14,dark,1.4)
+ plate(knee,[j*.19,.56,knee[2]],.16,.14,col)
+ const wrist=[j*(.48+power*.21),.87+power*(boss?1.2:.66),.26+power*.56]
+ const elbow=[j*.49,1.13+power*.25,.02+power*.28]
+ plate(elbow,[j*.32,1.46,0],.1,.14,dark)
+ plate(wrist,elbow,.105,.14,steel)
+ plate(wrist,[wrist[0],wrist[1]+.11,wrist[2]],.12,.12,col)
+ plate([j*.4,1.32,0],[j*.36,1.54,0],.21,.15,armor)
+ plate([j*.36,1.54,0],[j*.33,1.58,0],.16,.12,col)
+ if(boss)plate([j*.23,1.84,0],[j*.4,2.28,-.09],.11,.005,'#ffb36a')
+ if(j===1&&i===3){
+ const a=wrist[0],d=wrist[2]
+ plate([a,0,d],[a,2.06,d],.035,.035,'#ffe1ae')
+ plate([a,2,d],[a,2.22,d],.01,.16,col);plate([a,2.22,d],[a,2.46,d],.16,0,col)
  }
- part(0,1.06,0,.61,.72,.41,boss?'#522341':'#334765')
- part(0,1.16,0,.16,.38,.44,col)
- part(0,1.72,0,.46,.48,.46,boss?'#292039':'#7889a2')
- part(0,1.73,0,.48,.1,.49,col)
- if(boss)for(let j of [-1,1])part(.23*j,2,0,.1,.46,.12,col)
- if(i===0)part(-.49,1,-.82,.84,1.28,.12,col)
- if(i===1)part(.53,1.29,-.3,.09,1.25,.1,col,active?-1.3:-.35)
- if(i===2)for(let j of [-1,1])part(.54,1.24+j*.36,-.43,.08,.84,.08,col,j*.48)
- if(i===3){part(.56,1.1,-.33,.07,2.1,.07,'#ccafff');part(.56,2.17,-.33,.25,.25,.25,col,t*2)}
+ if(j===1&&i===1)plate(wrist,[wrist[0]+.38,2-power*.52,wrist[2]+power],.09,.005,col)
+ if(j===-1&&i===0)plate([-.52,.38,.53],[-.52,1.55,.53],.25,.54,col,.22)
+ if(j===1&&i===2)for(let side of [-1,1])plate(wrist,[.54,wrist[1]+side*.71,wrist[2]-.35],.055,.02,col)
+ }
+ plate([0,i===3?.09:.66,-.11],[0,1.4,-.12],i===3?.52:.39,.31,armor)
+ torso(.86,1.43,.23,.395,steel);torso(.89,.99,.29,.28,col)
+ torso(1.14,1.46,.32,.41,armor);torso(1.42,1.5,.415,.29,col)
+ torso(1.48,1.57,.26,.24,dark);torso(1.55,1.82,.185,.255,steel,1)
+ torso(1.73,1.81,.25,.26,col,1);torso(1.81,2,.27,.14,armor,1)
+ if(i===3){torso(1.9,1.94,.49,.46,col,1);torso(1.94,2.46,.32,.01,armor,1)}
+ if(i===1)plate([0,1.94,0],[0,2.26,-.26],.14,.04,col)
+ if(i===2)torso(1.95,2.17,.2,.02,armor,1)
  flush()
- label([x,2.32*k,z],boss?'DARK KNIGHT':names[i],col,W<650?10:13)
+ }
+ label([x,(i===3?2.72:2.48)*k,z],boss?'DARK KNIGHT':names[i],col,W<650?10:13)
 }
+let orbit=0,drag=null,cs=1,sn=0
+canvas.style.touchAction='none'
+canvas.onpointerdown=e=>{drag=e.clientX;canvas.setPointerCapture(e.pointerId)}
+canvas.onpointermove=e=>{if(drag===null)return;orbit+=(e.clientX-drag)*.009;drag=e.clientX;cam.selectedIndex=4}
+canvas.onpointerup=canvas.onpointercancel=()=>drag=null
+function depth([x,y,z]){return (x*sn+z*cs)*c+y*s}
 function draw(){
  let p=t%6,m=cam.selectedIndex,r=role.selectedIndex-1
  let spots=[[-1.25,0],[1.25,0],[-3.15,2.7],[3.15,2.7]]
  if(used[1]>=0)spots[1][1]-=2.35*Math.sin(Math.min(1,(p-used[1])/.65)*Math.PI)
  let focus=spots[Math.max(0,r)]
- eye=m===1?[focus[0]*.74,3.3,focus[1]+5]:m===2?[0,17,6]:[0,6.3,13]
+ eye=m===1?[focus[0]*.74,3.5,focus[1]+5.8]:m===2?[0,17,6]:[0,6.3,13]
  let angle=Math.atan2(eye[1]-1,eye[2]+(m===1?2:0))
- s=Math.sin(angle);c=Math.cos(angle);F=Math.min(W*(m===1?.88:1.13),H*(m===1?.85:m===2?1:1.05));queue=[]
+ let az=m===3?.52*Math.sin(t*.65):m===4?orbit:0
+ cs=Math.cos(az);sn=Math.sin(az)
+ if(m>=3){
+  let distance=m===3?11.2+1.6*Math.cos(t*1.2):13
+  eye=[sn*distance,5.2+Math.cos(t*.8)*.6,cs*distance-1]
+  angle=Math.atan2(eye[1]-1,distance)
+ }
+ s=Math.sin(angle);c=Math.cos(angle);F=Math.min(W*(m===1?.88:1.13),H*(m===1?.85:m===2?1:m===3?.99:1.05));queue=[]
  ctx.fillStyle='#0a1122';ctx.fillRect(0,0,W,H)
+ if(cs>0){
  path([[-11,0,-9],[11,0,-9],[11,9,-9],[-11,9,-9]],'#192240')
  for(let j of [-1,1])for(let a=0;a<6;a++){
  let x=j*(4+a)
@@ -218,7 +255,8 @@ function draw(){
  path([[-3.7,1,-8.8],[3.7,1,-8.8],[3.7,6,-8.8],[-3.7,6,-8.8]],'#091227')
  label([0,4.85,-8.7],'A T L A S','#a9ffee',Math.max(15,F/24))
  label([0,3.95,-8.7],'◆    '+hp+' %    ◆','#ff7892')
- let front=Math.min(5,eye[2]-.2)
+ }
+ let front=m>=3?7:Math.min(6,eye[2]-.2)
  path([[-12,0,-9],[12,0,-9],[12,0,front],[-12,0,front]],'#18243c')
  for(let i=-9;i<=9;i++){
  path([[i,0,-9],[i,0,front]],'#2a3c58',1)
@@ -226,23 +264,46 @@ function draw(){
  }
  for(let j of [-1,1]){
  path([[j*5,0,-8],[j*5,0,front]],'#61e3e5',3)
- for(let row=0;row<3;row++)for(let n=-7;n<front;n++){
+ for(let row=0;row<4;row++)for(let n=-7;n<6;n++){
  let x=j*(6+row),y=row*.42
- box(x,y+.44,n,.62,.85,.58,'#344463')
+ box(x,y+.44,n,.62,.85,.58,['#344463','#553768','#214567','#204859'][(n+row+8)%4])
  box(x,y+1.07,n,.41,.43,.41,'#877480')
  if((row+n)%3===0)box(x-j*.38,y+1.23,n,.07,.61,.07,colors[(n+8)%4])
  }
  }
  flush()
+ for(let j of [-1,1])for(let n=0;n<3;n++){
+  let x=j*(5+n*1.5),a=x*.44+Math.sin(t+n)*1.7
+  path([[x,7,-7],[a-1,0,-3],[a+1,0,-3]],p<2.5?'#ff47751a':'#5af7ff20')
+ }
+ for(let n=0;n<24;n++){
+  let a=n*Math.PI/12+t*.09
+  path([[3.8*Math.sin(a),.01,3.8*Math.cos(a)-1],[4.05*Math.sin(a),.01,4.05*Math.cos(a)-1]],'#67a3c9',2)
+ }
  ring(0,-1,3.7,'#43587c',2);ring(0,-1,3.55,'#43587c',1)
  if(p<2.5)ring(0,-4.4,.7+p*1.55,'#ff486a',4)
- actor(0,-4.4,4,p)
- for(let [i,[x,z]] of spots.entries()){
- if(z>=eye[2]-.45)continue
- actor(x,z,i,p)
+ const cast=[...spots,[0,-4.4]].map(([x,z],i)=>({x,z,i}))
+ cast.sort((a,b)=>depth([a.x,0,a.z])-depth([b.x,0,b.z]))
+ for(let {x,z,i} of cast){
+ if(project([x,1,z])[2]<=0)continue
+ hero(x,z,i,p)
+ if(i===4)continue
  if(i&&used[i]>=0&&p-used[i]<.52){
  let f=(p-used[i])/.52
  path([[x,1.3,z],[x*(1-f),1.3+.5*f,z+(-4.4-z)*f]],colors[i],4)
+ }
+ }
+ if(used[0]>=0&&p<2.85){
+ path([[-2.6,0,-1],[2.6,0,-1],[2.6,2.2,-1],[-2.6,2.2,-1]],'#42fcff33')
+ for(let j=-2;j<=2;j++)path([[j,0,-1],[j,2.2,-1]],'#7cffff77',1)
+ }
+ for(let i=1;i<=3;i++){
+ let f=(p-used[i]-.38)*2
+ if(used[i]<0||f<0||f>1)continue
+ for(let n=0;n<26;n++){
+ let angle=n*2.4,d=f*(1+n%4)
+ let point=q=>[Math.cos(angle)*d*q,1.7+Math.sin(angle)*d*q-f*f,-4.4+Math.cos(n)*f]
+ path([point(.76),point(1)],colors[i],2)
  }
  }
  if(used[0]>=0&&p<2.85)path([[-2.6,0,-1],[2.6,0,-1],[2.6,2.2,-1],[-2.6,2.2,-1],[-2.6,0,-1]],colors[0],4)
