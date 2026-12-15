@@ -1,16 +1,16 @@
-<!doctype html><html lang=vi><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Atlas · Điện Thủy Triều</title>
+<!doctype html><html lang=vi><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Atlas · Atlas Solo · Hero</title>
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none}body{margin:0;background:#06151e;color:white;font:14px system-ui;text-align:center}canvas,#veil{position:fixed;inset:0;z-index:-1}#veil{background:radial-gradient(transparent 45%,#010911b0);pointer-events:none}
 header,footer{position:fixed;left:50%;transform:translateX(-50%);width:min(440px,68%);letter-spacing:2px;font-size:12px;text-shadow:0 2px 4px black}header{top:5%}footer{bottom:6%;width:min(270px,42%)}i{display:block;background:#15202a;margin:8px;height:6px}b{display:block;height:100%;background:#ff805b;box-shadow:0 0 10px currentColor}#life{background:#60fff4}#aim{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);font-size:24px}#warn{color:#ffd797}
 button,a{font:bold 13px system-ui;color:white;background:#08202cc9;border:1px solid #9de6ed66;border-radius:24px;padding:13px 16px;cursor:pointer;text-decoration:none}button:active{background:#25747e}#pause{position:fixed;right:2%;top:4%}aside{position:fixed;right:3%;bottom:14%;display:grid;gap:8px}#pad{position:fixed;bottom:14%;left:4%;border:1px solid #aff7;border-radius:50%;width:100px;height:100px;background:#122c3955;display:grid;place-items:center;font-size:26px}section{position:fixed;inset:0;background:#041421a8;display:grid;place-content:center;padding:20px;line-height:1.7}section[hidden]{display:none}h1{font:clamp(28px,6vw,58px) Georgia;margin:12px}small{letter-spacing:4px;color:#89fff0}#start{background:#97ffed;color:#08212c}p{max-width:420px;margin:10px auto 24px}
-aside{bottom:9%}#charge{color:#ffd681}#hit{background:#12635d}button{-webkit-touch-callout:none}@media(max-height:500px){aside button{padding:8px}aside{gap:4px}p{margin:4px auto}h1{margin:0}}</style>
+aside{bottom:9%}#charge{color:#ffd681}#hit{background:#12635d}button{-webkit-touch-callout:none}@media(max-height:500px){aside button{padding:8px}aside{gap:4px}p{margin:4px auto}h1{margin:0}}#cam,#gate{position:fixed;left:2%;top:4%;font-size:11px;padding:10px}#gate{top:auto;bottom:32%;color:#e1bcff}@media(max-height:540px){#gate{bottom:48%}}@media(max-width:520px){header{top:11%}#gate{bottom:calc(14% + 110px)}}</style>
 <div id=veil></div><header>THỦ HỘ VỰC SÂU<i><b id=hp></b></i><strong id=warn></strong></header><footer>PHÁP SƯ · <span id=num>100</span><i><b id=life></b></i></footer><div id=aim>+</div>
-<button id=pause>Ⅱ</button><div id=pad>✥</div><aside><button id=charge>E · Tụ lực</button><button id=burst>Q · Sóng</button><button id=dodge>Space · Né</button><button id=hit>Đánh</button></aside>
-<section id=menu><small>ATLAS / SOLO 01</small><h1 id=title>Điện Thủy Triều</h1><p id=info>Đang mở đấu trường…</p><div> <a href="index.html">← Lab</a> <button id=start disabled>Vào trận</button></div></section>
+<button id=pause>Ⅱ</button><div id=pad>✥</div><button id=cam>V · Hero</button><button id=gate>R · Mở cổng</button><aside><button id=charge>E · Tụ lực</button><button id=burst>Q · Sóng</button><button id=dodge>Space · Né</button><button id=hit>Đánh</button></aside>
+<section id=menu><small>ATLAS / SOLO 01</small><h1 id=title>Atlas Solo · Hero</h1><p id=info>Đang mở đấu trường…</p><div> <a href="index.html">← Lab</a> <button id=start disabled>Vào trận</button></div></section>
 <script type=module>
 const $=id=>document.getElementById(id)
 try{
-const T=await import('https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js')
+const T=await import('https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js')
 const r=new T.WebGLRenderer({antialias:true}),s=new T.Scene(),c=new T.PerspectiveCamera(72,1,.05,70)
 document.body.prepend(r.domElement)
 r.setPixelRatio(Math.min(devicePixelRatio,1.6))
@@ -95,7 +95,7 @@ function impact(pos,col,power){
 function shoot(hostile,strength=0,angle=0){
  const col=hostile?red:strength?gold:cyan
  const body=new T.Group();s.add(body)
- const origin=hostile?center():orb.getWorldPosition(new V())
+ const origin=hostile?center():(third?palm:orb).getWorldPosition(new V())
  const dir=hostile?c.position.clone().sub(origin).normalize().applyAxisAngle(new V(0,1,0),angle):c.getWorldDirection(new V())
  if(!hostile){
  const reach=Math.max(2,center().sub(c.position).dot(dir))
@@ -131,7 +131,7 @@ function combat(dt,rage){
  sigil.rotation.z=time*3;sigil.scale.setScalar(1+(charge||0)*.52)
  orb.scale.setScalar(.43+(charge||0)*.55+recoil);orb.rotation.y=time*3
  $('charge').textContent=charge===null?'E · Tụ lực':'Thả · '+Math.round(charge*100)+'%'
- volley-=dt
+ if(gate<=9)volley-=dt
  if(volley<=0){
  for(const a of rage?[-.32,0,.32]:[0])shoot(true,0,a)
  volley=rage?2.45:3.2
@@ -139,6 +139,7 @@ function combat(dt,rage){
  for(let i=shots.length-1;i>=0;i--){
  const a=shots[i],pos=a.body.position
  const dest=a.hostile?c.position:center()
+ if(a.hostile&&gate>9)continue
  const travel=dt*(a.hostile?7:a.strength?16:23)
  const near=T.MathUtils.clamp(dest.clone().sub(pos).dot(a.dir),0,travel)
  const hit=pos.clone().addScaledVector(a.dir,near).distanceTo(dest)<(a.hostile?.45:1.42)+a.radius
@@ -156,9 +157,75 @@ function combat(dt,rage){
  if(a.ttl<=0){s.remove(a.m);sparks.splice(i,1)}
  }
 }
-const help='Kéo để ngắm · Giữ Đánh để bắn liên tục. Giữ E hoặc Tụ lực cho đến 100%, thả để phóng cầu lửa. Q đánh gần · Space né đạn đỏ. Di chuyển bằng WASD hoặc cần trái.'
+const view=c.clone(false),hero=new T.Group(),violet=0xc28bff
+s.add(hero,view)
+let third=true,gate=0,stride=0
+const dark=0x172036,armor=0x7898bc
+box(hero,0,1.12,0,.53,.62,.33,dark)
+box(hero,0,1.24,0,.59,.34,.37,armor)
+box(hero,0,1.65,0,.35,.39,.35,dark)
+box(hero,0,1.68,0,.36,.046,.36,cyan,true)
+box(hero,0,.89,0,.56,.07,.36,0xa38854)
+const arms=[],legs=[]
+for(const sign of [-1,1]){
+ const leg=new T.Group(),arm=new T.Group()
+ hero.add(leg,arm);arms.push(arm);legs.push(leg)
+ leg.position.set(sign*.155,.85,0);arm.position.set(sign*.39,1.35,0)
+ box(leg,0,-.38,0,.225,.76,.23,dark)
+ box(leg,0,-.61,0,.235,.32,.245,armor)
+ box(leg,0,-.77,-.05,.26,.16,.36,dark)
+ box(arm,0,-.32,0,.18,.68,.19,dark)
+ box(arm,0,-.06,0,.26,.26,.29,armor)
+ box(arm,0,-.51,0,.21,.22,.22,armor)
+ box(arm,0,-.62,0,.22,.06,.23,cyan,true)
+ box(hero,sign*.14,1.26,.196,.31,.055,.022,cyan,true).rotation.z=sign*.53
+}
+const palm=mesh(arms[1],new T.IcosahedronGeometry(.105),cyan,0,-.81,0,true)
+const portal=new T.Group();s.add(portal)
+const cage=new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(1.45,1.45,1.45)),new T.LineBasicMaterial({color:violet}))
+portal.add(cage);cage.position.y=3.35;cage.add(cage.clone())
+const halo=ring(2.6,violet);portal.add(halo)
+for(let j=0;j<16;j++){
+ const a=j*Math.PI/8
+ box(portal,2.28*Math.sin(a),.04,2.28*Math.cos(a),.64,.04,.045,violet,true).rotation.y=a+(j%2?.55:-.55)
+}
+function toggle(){third=!third;$('cam').textContent=third?'V · Hero':'V · FPS'}
+$('cam').onclick=toggle
+function openGate(){
+ if(gate>0)return
+ gate=12;portal.position.set(c.position.x,0,c.position.z);tone(120,880,1.2)
+}
+function pose(dt,moving){
+ hero.visible=third;hand.visible=!third
+ hero.position.set(c.position.x,0,c.position.z);hero.rotation.y=yaw
+ stride+=dt*10
+ const active=gate>9,raise=gate>11.25
+ for(let i=0;i<2;i++){
+ const walk=(i?1:-1)*Math.sin(stride)*.51*moving
+ legs[i].rotation.x=walk
+ arms[i].rotation.x=raise?2.85:q>4.55?.32+(q-4.55)*4:i&&charge!==null?2.4+charge*.55:i&&cd>0?1.55+pitch+recoil:-walk
+ arms[i].rotation.z=(i?1:-1)*(raise?.64:.13)
+ }
+ palm.material.color.set(raise?violet:charge===null?cyan:gold)
+ palm.scale.setScalar(1+2*(charge||0))
+ portal.visible=active
+ cage.rotation.set(time,time*.6,.6);cage.children[0].rotation.y=time
+ halo.rotation.z=time
+ portal.scale.setScalar(Math.max(.01,Math.min(1,(12-gate)*3,(gate-9)*3)))
+ $('gate').textContent=active?'Dừng thời gian':gate>0?'R · '+Math.ceil(gate)+'s':'R · Mở cổng'
+ view.aspect=c.aspect;view.updateProjectionMatrix()
+ const back=new V(Math.sin(yaw),0,Math.cos(yaw))
+ let len=5.1
+ for(const axis of ['x','z'])if(Math.abs(back[axis])>.001)len=Math.min(len,(12.36*Math.sign(back[axis])-c.position[axis])/back[axis])
+ view.position.copy(c.position).addScaledVector(back,len)
+ view.position.y=2.25+len*.22
+ const dir=c.getWorldDirection(new V())
+ view.lookAt(c.position.clone().addScaledVector(dir,Math.max(2,center().sub(c.position).dot(dir))))
+}
+
+const help='R mở cổng, đóng băng đòn boss 3 giây. V đổi góc nhìn. Kéo để ngắm · Giữ Đánh để bắn liên tục. Giữ E hoặc Tụ lực cho đến 100%, thả để phóng cầu lửa. Q đánh gần · Space né đạn đỏ. Di chuyển bằng WASD hoặc cần trái.'
 let tapped=false,run=false,end=true,keys={},stick=[0,0],look,pad,fire,yaw,pitch,time,health,hp,cd,q,d,wind,next,flash,ouch,wide
-function reset(){clearFx();
+function reset(){gate=0;clearFx();
  c.position.set(0,1.65,7);boss.position.set(0,0,-4)
  yaw=pitch=time=cd=q=d=wind=flash=ouch=0;next=2;health=100;hp=320;end=false;zone.visible=wave.visible=false
 }
@@ -167,7 +234,7 @@ function stop(label,done=false){
  $('menu').hidden=false;$('title').textContent=label;$('start').textContent=done?'Đấu lại':'Tiếp tục'
 }
 $('info').textContent=help;$('start').disabled=false
-reset()
+reset();pose(0,0)
 $('start').onclick=()=>{if(window.AudioContext){audio??=new AudioContext();audio.resume()}if(end)reset();run=true;$('menu').hidden=true}
 $('pause').onclick=()=>stop('Tạm dừng')
 onblur=()=>{if(run)stop('Tạm dừng')}
@@ -177,6 +244,8 @@ function evade(){if(d<=0)d=2.4}
 onkeydown=e=>{if(!run)return;keys[e.code]=1;if(e.repeat)return
  if(e.code==='Escape')stop('Tạm dừng')
  if(e.code==='KeyE')beginCharge()
+ if(e.code==='KeyR')openGate()
+ if(e.code==='KeyV')toggle()
  if(e.code==='KeyQ')skill()
  if(e.code==='Space')evade()}
 onkeyup=e=>{keys[e.code]=0;if(e.code==='KeyE')release()}
@@ -198,6 +267,8 @@ onpointerdown=e=>{
  case 'burst':skill();break
  case 'dodge':evade();break
  case 'hit':tapped=true;fire=id;break
+ case 'gate':openGate();break
+ case 'cam':break
  case 'pause':break
  default:look=id;lastX=e.clientX;lastY=e.clientY;if(e.pointerType==='mouse'){fire=id;tapped=true}
  }
@@ -223,7 +294,8 @@ function tick(dt){
  p.y=1.65+Math.min(1,Math.hypot(x,z))*.048*Math.sin(time*10)
  c.rotation.set(pitch,yaw,0,'YXZ')
  const rage=hp<=160
- if(wind>0){
+ gate-=dt;pose(dt,Math.min(1,Math.hypot(x,z)))
+ if(gate<=9){if(wind>0){
  wind-=dt
  if(wind<=0&&d<=2.12&&Math.hypot(p.x-zone.position.x,p.z-zone.position.z)<(wide?5:3.4)){
  health=Math.max(0,health-(wide?32:22));ouch=.3
@@ -233,6 +305,7 @@ function tick(dt){
  if(time>=next){
  wide=rage;wind=wide?.82:1.15;next=time+(wide?2.1:2.9)
  zone.position.set(p.x,.03,p.z);zone.scale.setScalar(wide?5/3.4:1)
+ }
  }
  }
  zone.visible=wind>0
@@ -252,6 +325,6 @@ function tick(dt){
  if(health<=0||hp<=0)stop(health<=0?'Thất bại':'Chiến thắng · '+time.toFixed(1)+'s',true)
 }
 let last=performance.now()
-r.setAnimationLoop(now=>{if(run)tick(Math.min(.05,(now-last)/1000));last=now;r.render(s,c)})
+r.setAnimationLoop(now=>{if(run)tick(Math.min(.05,(now-last)/1000));last=now;r.render(s,third?view:c)})
 }catch(err){$('info').textContent='Không tải được Three.js hoặc WebGL 2. Kiểm tra mạng và tải lại.';console.error(err)}
 </script></html>
