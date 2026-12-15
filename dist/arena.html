@@ -1,0 +1,154 @@
+<!doctype html><html lang=vi><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Atlas · Điện Thủy Triều</title>
+<style>
+*{box-sizing:border-box;touch-action:none;user-select:none}body{margin:0;background:#06151e;color:white;font:14px system-ui;text-align:center}canvas,#veil{position:fixed;inset:0;z-index:-1}#veil{background:radial-gradient(transparent 45%,#010911b0);pointer-events:none}
+header,footer{position:fixed;left:50%;transform:translateX(-50%);width:min(440px,68%);letter-spacing:2px;font-size:12px;text-shadow:0 2px 4px black}header{top:5%}footer{bottom:6%;width:min(270px,42%)}i{display:block;background:#15202a;margin:8px;height:6px}b{display:block;height:100%;background:#ff805b;box-shadow:0 0 10px currentColor}#life{background:#60fff4}#aim{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);font-size:24px}#warn{color:#ffd797}
+button,a{font:bold 13px system-ui;color:white;background:#08202cc9;border:1px solid #9de6ed66;border-radius:24px;padding:13px 16px;cursor:pointer;text-decoration:none}button:active{background:#25747e}#pause{position:fixed;right:2%;top:4%}aside{position:fixed;right:3%;bottom:14%;display:grid;gap:8px}#pad{position:fixed;bottom:14%;left:4%;border:1px solid #aff7;border-radius:50%;width:100px;height:100px;background:#122c3955;display:grid;place-items:center;font-size:26px}section{position:fixed;inset:0;background:#041421a8;display:grid;place-content:center;padding:20px;line-height:1.7}section[hidden]{display:none}h1{font:clamp(28px,6vw,58px) Georgia;margin:12px}small{letter-spacing:4px;color:#89fff0}#start{background:#97ffed;color:#08212c}p{max-width:420px;margin:10px auto 24px}
+</style>
+<div id=veil></div><header>THỦ HỘ VỰC SÂU<i><b id=hp></b></i><strong id=warn></strong></header><footer>PHÁP SƯ · <span id=num>100</span><i><b id=life></b></i></footer><div id=aim>+</div>
+<button id=pause>Ⅱ</button><div id=pad>✥</div><aside><button id=burst>Q · Sóng</button><button id=dodge>Space · Né</button><button id=hit>Đánh</button></aside>
+<section id=menu><small>ATLAS / SOLO 01</small><h1 id=title>Điện Thủy Triều</h1><p id=info>Đang mở đấu trường…</p><div><a href="index.html">← Lab</a> <button id=start disabled>Vào trận</button></div></section>
+<script type=module>
+const $=id=>document.getElementById(id)
+try{
+const T=await import('https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js')
+const r=new T.WebGLRenderer({antialias:true}),s=new T.Scene(),c=new T.PerspectiveCamera(72,1,.05,70)
+document.body.prepend(r.domElement)
+r.setPixelRatio(Math.min(devicePixelRatio,1.6))
+onresize=()=>{r.setSize(innerWidth,innerHeight);c.aspect=innerWidth/innerHeight;c.updateProjectionMatrix()}
+onresize()
+s.background=new T.Color(0x0c2533);s.fog=new T.FogExp2(0x123342,.044)
+s.add(c,new T.HemisphereLight(0xb7ecff,0x244758,1.6))
+const cyan=0x60fff1,red=0xff5733,stone=0x234657
+function mesh(parent,geo,color,x,y,z,lit=false){
+ const m=new T.Mesh(geo,lit?new T.MeshBasicMaterial({color}):new T.MeshStandardMaterial({color,roughness:.34}))
+ parent.add(m);m.position.set(x,y,z);return m
+}
+const box=(p,x,y,z,w,h,d,col,l)=>mesh(p,new T.BoxGeometry(w,h,d),col,x,y,z,l)
+function light(p,x,y,z,col,power){
+ const l=new T.PointLight(col,power,16);l.position.set(x,y,z);p.add(l);return l
+}
+box(s,0,-.13,0,28,.25,28,0x153844)
+s.add(new T.GridHelper(28,14,0x49858d,0x346877))
+for(let j=0;j<4;j++){
+ const wall=new T.Group();s.add(wall);wall.rotation.y=j*Math.PI/2
+ box(wall,0,4,-14,28,8,.3,stone)
+ for(let i=-12;i<=12;i+=4){
+ box(wall,i,4,-13,1,8,1,0x183442)
+ box(wall,i,4,-12.48,.075,6,.06,cyan,true)
+ box(wall,i,7,-7,.6,.7,12,stone)
+ box(wall,i,0,-12.3,1.6,.6,1.6,stone)
+ }
+ light(wall,0,3,-10,cyan,85)
+}
+function ring(radius,color){
+ const m=mesh(s,new T.RingGeometry(radius-.09,radius,96),color,0,.026,0,true)
+ m.rotation.x=-Math.PI/2;return m
+}
+ring(11,cyan);ring(10.7,cyan)
+const boss=new T.Group();s.add(boss)
+const core=mesh(boss,new T.OctahedronGeometry(.85),red,0,1.7,0,true)
+light(boss,0,1.7,0,red,38)
+for(let j=0;j<9;j++){
+ const a=j*Math.PI*2/9
+ const shard=mesh(boss,new T.OctahedronGeometry(.57),0x355367,Math.sin(a)*1.27,1.7+Math.cos(a)*1.27,0)
+ shard.scale.y=1.55;shard.rotation.z=-a
+}
+const zone=ring(3.4,red),wave=ring(1,cyan)
+const orb=mesh(c,new T.IcosahedronGeometry(.08),cyan,.22,-.18,-.47,true)
+light(c,0,0,-.5,cyan,6)
+const help='WASD hoặc cần trái để đi. Kéo màn hình để ngắm, giữ chuột trái để đánh. Q tung sóng ở gần. Space né khi vòng đỏ sắp nổ.'
+let tapped=false,run=false,end=true,keys={},stick=[0,0],look,pad,fire,yaw,pitch,time,health,hp,cd,q,d,wind,next,flash,ouch,wide
+function reset(){
+ c.position.set(0,1.65,7);boss.position.set(0,0,-4)
+ yaw=pitch=time=cd=q=d=wind=flash=ouch=0;next=2;health=100;hp=320;end=false;zone.visible=wave.visible=false
+}
+function stop(label,done=false){
+ tapped=false;run=false;end=done;keys={};stick=[0,0];look=pad=fire=null
+ $('menu').hidden=false;$('title').textContent=label;$('start').textContent=done?'Đấu lại':'Tiếp tục'
+}
+$('info').textContent=help;$('start').disabled=false
+reset()
+$('start').onclick=()=>{if(end)reset();run=true;$('menu').hidden=true}
+$('pause').onclick=()=>stop('Tạm dừng')
+onblur=()=>{if(run)stop('Tạm dừng')}
+function dist(){return Math.hypot(c.position.x-boss.position.x,c.position.z-boss.position.z)}
+function skill(){if(q<=0){q=5;if(dist()<6){hp-=48;flash=.18}}}
+function evade(){if(d<=0)d=2.4}
+onkeydown=e=>{if(!run)return;keys[e.code]=1;if(e.repeat)return
+ if(e.code==='Escape')stop('Tạm dừng')
+ if(e.code==='KeyQ')skill()
+ if(e.code==='Space')evade()}
+onkeyup=e=>keys[e.code]=0
+function move(e){
+ if(e.pointerId===pad){
+ const a=$('pad').getBoundingClientRect()
+ stick=[(e.clientX-a.x-50)/42,(e.clientY-a.y-50)/42]
+ }
+ if(e.pointerId===look){
+ yaw-=e.movementX*.005;pitch=T.MathUtils.clamp(pitch-e.movementY*.004,-.85,.85)
+ }
+}
+onpointerdown=e=>{
+ if(!run)return
+ const id=e.pointerId
+ switch(e.target.id){
+ case 'pad':pad=id;move(e);break
+ case 'burst':skill();break
+ case 'dodge':evade();break
+ case 'hit':tapped=true;fire=id;break
+ case 'pause':break
+ default:look=id;if(e.pointerType==='mouse')fire=id
+ }
+}
+onpointermove=move
+onpointerup=onpointercancel=e=>{
+ if(e.pointerId===pad){pad=null;stick=[0,0]}
+ if(e.pointerId===look)look=null
+ if(e.pointerId===fire)fire=null
+}
+function tick(dt){
+ time+=dt;cd-=dt;q-=dt;d-=dt;flash-=dt;ouch-=dt
+ const k=name=>keys[name]||0
+ yaw+=(k('ArrowLeft')-k('ArrowRight'))*dt*2
+ let x=stick[0]+k('KeyD')-k('KeyA'),z=stick[1]+k('KeyS')-k('KeyW')
+ if(d>2.12&&!x&&!z)z=1
+ const step=dt*(d>2.12?16:4.6)/Math.max(1,Math.hypot(x,z))
+ const p=c.position,b=boss.position
+ const limit=v=>T.MathUtils.clamp(v,-11.6,11.6)
+ p.x=limit(p.x+step*(x*Math.cos(yaw)+z*Math.sin(yaw)))
+ p.z=limit(p.z+step*(z*Math.cos(yaw)-x*Math.sin(yaw)))
+ p.y=1.65+Math.min(1,Math.hypot(x,z))*.048*Math.sin(time*10)
+ c.rotation.set(pitch,yaw,0,'YXZ')
+ const rage=hp<=160
+ if(wind>0){
+ wind-=dt
+ if(wind<=0&&d<=2.12&&Math.hypot(p.x-zone.position.x,p.z-zone.position.z)<(wide?5:3.4)){
+ health=Math.max(0,health-(wide?32:22));ouch=.3
+ }
+ }else{
+ if(dist()>2.6){const f=dt*(rage?3:1.85)/dist();b.x+=(p.x-b.x)*f;b.z+=(p.z-b.z)*f}
+ if(time>=next){
+ wide=rage;wind=wide?.82:1.15;next=time+(wide?2.1:2.9)
+ zone.position.set(p.x,.03,p.z);zone.scale.setScalar(wide?5/3.4:1)
+ }
+ }
+ zone.visible=wind>0
+ boss.lookAt(p.x,0,p.z);boss.rotateZ(time*.48);b.y=.16*Math.sin(time*3)
+ c.updateMatrixWorld();const target=new T.Vector3(b.x,b.y+1.7,b.z).applyMatrix4(c.matrixWorldInverse)
+ const lock=target.z<0&&Math.hypot(target.x,target.y)<1.55
+ if((tapped||fire!=null)&&cd<=0){tapped=false;cd=.32;if(lock){hp-=10;flash=.1}}
+ core.material.color.set(flash>0?0xffffff:red)
+ orb.scale.setScalar(cd>.23?1.6:1);orb.rotation.y=time*3
+ wave.visible=q>4.6;wave.position.set(p.x,.04,p.z);wave.scale.setScalar(Math.max(.01,(5-q)*15))
+ $('warn').textContent=wind>0?'NÉ NGAY · '+wind.toFixed(1)+' s':Math.abs(target.x)>-target.z*c.aspect*.72?(target.x>0?'BOSS →':'← BOSS'):rage?'CUỒNG NỘ':''
+ $('aim').style.color=lock?'#ff9263':'white'
+ $('veil').style.boxShadow=ouch>0?'inset 0 0 90px #ff4122':d>2.12?'inset 0 0 60px teal':''
+ $('hp').style.width=Math.max(0,hp/3.2)+'%';$('life').style.width=health+'%';$('num').textContent=health
+ $('burst').textContent=q>0?q.toFixed(1)+' s':'Q · Sóng'
+ $('dodge').textContent=d>0?d.toFixed(1)+' s':'Space · Né'
+ if(health<=0||hp<=0)stop(health<=0?'Thất bại':'Chiến thắng · '+time.toFixed(1)+'s',true)
+}
+let last=performance.now()
+r.setAnimationLoop(now=>{if(run)tick(Math.min(.05,(now-last)/1000));last=now;r.render(s,c)})
+}catch(err){$('info').textContent='Không tải được Three.js hoặc WebGL 2. Kiểm tra mạng và tải lại.';console.error(err)}
+</script></html>
