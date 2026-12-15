@@ -1,12 +1,15 @@
-<!doctype html><html lang=vi><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Atlas · Boss vs 4 Hero</title>
+<!doctype html><html lang=vi><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Atlas · Dark Knight · 1v4</title>
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none}body{margin:0;background:#06151e;color:white;font:14px system-ui;text-align:center}canvas,#veil{position:fixed;inset:0;z-index:-1}#veil{background:radial-gradient(transparent 45%,#010911b0);pointer-events:none}
 header,footer{position:fixed;left:50%;transform:translateX(-50%);width:min(440px,68%);letter-spacing:2px;font-size:12px;text-shadow:0 2px 4px black}header{top:5%}footer{bottom:6%;width:min(270px,42%)}i{display:block;background:#15202a;margin:8px;height:6px}b{display:block;height:100%;background:#ff805b;box-shadow:0 0 10px currentColor}#life{background:#60fff4}#aim{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);font-size:24px}#warn{color:#ffd797}
 button,a{font:bold 13px system-ui;color:white;background:#08202cc9;border:1px solid #9de6ed66;border-radius:24px;padding:13px 16px;cursor:pointer;text-decoration:none}button:active{background:#25747e}#pause{position:fixed;right:2%;top:4%}aside{position:fixed;right:3%;bottom:14%;display:grid;gap:8px}#pad{position:fixed;bottom:14%;left:4%;border:1px solid #aff7;border-radius:50%;width:100px;height:100px;background:#122c3955;display:grid;place-items:center;font-size:26px}section{position:fixed;inset:0;background:#041421a8;display:grid;place-content:center;padding:20px;line-height:1.7}section[hidden]{display:none}h1{font:clamp(28px,6vw,58px) Georgia;margin:12px}small{letter-spacing:4px;color:#89fff0}#start{background:#97ffed;color:#08212c}p{max-width:420px;margin:10px auto 24px}
-aside{bottom:9%}#charge{color:#ffd681}#hit{background:#12635d}button{-webkit-touch-callout:none}@media(max-height:500px){aside button{padding:8px}aside{gap:4px}p{margin:4px auto}h1{margin:0}}#cam,#gate{position:fixed;left:2%;top:4%;font-size:11px;padding:10px}#gate{top:auto;bottom:32%;color:#e1bcff}@media(max-height:540px){#gate{bottom:48%}}@media(max-width:520px){header{top:11%}#gate{bottom:calc(14% + 110px)}}section{z-index:5}#swap{color:#ffdf99}aside{bottom:6%}#enemy{font-weight:700}@media(max-height:490px){aside{gap:2px}aside button{padding:6px}section{font-size:12px;line-height:1.3}}@media(max-width:520px){aside button{padding:11px 12px}footer{bottom:2%}}</style>
-<div id=veil></div><header><span id=enemy>THỦ HỘ VỰC SÂU</span><i><b id=hp></b></i><strong id=warn></strong></header><footer><span id=role>PHÁP SƯ</span> · <span id=num>100</span><i><b id=life></b></i></footer><div id=aim>+</div>
-<button id=pause>Ⅱ</button><div id=pad>✥</div><button id=cam>V · Hero</button><button id=gate>R · Mở cổng</button><aside><button id=swap>F · Đổi đích</button><button id=charge>E · Tụ lực</button><button id=burst>Q · Sóng</button><button id=dodge>Space · Né</button><button id=hit>Đánh</button></aside>
-<section id=menu><small>ATLAS / SOLO 01</small><h1 id=title>Boss vs 4 Hero</h1><p id=info>Đang mở đấu trường…</p><div> <button id=mode>1v1</button> <a href="index.html">← Lab</a> <button id=start disabled>Vào trận</button></div></section>
+aside{bottom:9%}#charge{color:#ffd681}#hit{background:#12635d}button{-webkit-touch-callout:none}@media(max-height:500px){aside button{padding:8px}aside{gap:4px}p{margin:4px auto}h1{margin:0}}#cam,#gate{position:fixed;left:2%;top:4%;font-size:11px;padding:10px}#gate{top:auto;bottom:32%;color:#e1bcff}@media(max-height:540px){#gate{bottom:48%}}@media(max-width:520px){header{top:11%}#gate{bottom:calc(14% + 110px)}}section{z-index:5}#swap{color:#ffdf99}aside{bottom:6%}#enemy{font-weight:700}@media(max-height:490px){aside{gap:2px}aside button{padding:6px}section{font-size:12px;line-height:1.3}}@media(max-width:520px){aside button{padding:11px 12px}footer{bottom:2%}}#kit:not([hidden]){position:fixed;bottom:4%;left:2%;display:flex;gap:5px}#kit button{font-size:12px;padding:10px;color:#ffb8c8;border-color:#fa647c88;background:#2a1021db}#kit1{color:#d5adff!important}#effects{letter-spacing:0;font-size:12px;color:#d3faff}#gate{bottom:calc(14% + 108px)}footer{bottom:1%;width:30%}
+@media(max-width:1150px){#kit:not([hidden]){bottom:2%;left:50%;transform:translateX(-50%);width:max-content}footer{bottom:9%}aside{bottom:12%}}
+@media(max-width:520px){aside{bottom:12%;gap:5px}aside button{padding:9px;font-size:12px}#kit button{padding:9px 7px;font-size:11px}#kit{gap:2px}header{top:9%}}
+@media(max-height:500px){#gate{bottom:calc(14% + 100px)}footer{bottom:13%}aside{bottom:8%}#kit button{font-size:11px;padding:6px}section{overflow:auto;place-content:safe center}}</style>
+<div id=veil></div><header><span id=enemy>THỦ HỘ VỰC SÂU</span><i><b id=hp></b></i><strong id=warn></strong><div id=effects></div></header><footer><span id=role>PHÁP SƯ</span> · <span id=num>100</span><i><b id=life></b></i></footer><div id=aim>+</div>
+<button id=pause>Ⅱ</button><div id=pad>✥</div><button id=cam>V · Sau lưng</button><button id=gate>R · Mở cổng</button><div id=kit><button id=kit0>Z · Địa chấn</button><button id=kit1>X · Bóng đêm</button><button id=kit2>C · Giáp</button></div><aside><button id=swap>F · Đổi đích</button><button id=charge>E · Tụ lực</button><button id=burst>Q · Sóng</button><button id=dodge>Space · Né</button><button id=hit>Đánh</button></aside>
+<section id=menu><small>ATLAS / SOLO LAB</small><h1 id=title>Dark Knight · 1v4</h1><p id=info>Đang mở đấu trường…</p><div> <button id=mode>1v1</button> <a href="index.html">← Lab</a> <button id=start disabled>Vào trận</button></div></section>
 <script type=module>
 const $=id=>document.getElementById(id)
 try{
@@ -93,7 +96,7 @@ function impact(pos,col,power){
  }
 }
 function shoot(hostile,strength=0,angle=0,source=null){
- const col=hostile?red:strength?gold:cyan
+ const col=source?source.color:hostile?red:strength?gold:raid?scarlet:cyan
  const body=new T.Group();s.add(body)
  const origin=source?point(source):hostile?center():(third?palm:orb).getWorldPosition(new V())
  const dir=hostile?c.position.clone().sub(origin).normalize().applyAxisAngle(new V(0,1,0),angle):c.getWorldDirection(new V())
@@ -155,7 +158,7 @@ function combat(dt,rage){
  pos.addScaledVector(a.dir,hit?near:travel)
  a.body.rotateZ(dt*9)
  if(hit||Math.max(Math.abs(pos.x),Math.abs(pos.z))>13.4||pos.y<0||pos.y>8){
- if(hit&&a.hostile&&d<=2.12){health=Math.max(0,health-(raid?10:13));ouch=.25}
+ if(hit&&a.hostile&&d<=2.12){if(raid)hurt(13);else{health=Math.max(0,health-13);ouch=.25}}
  if(victim){
  injury(victim,a.strength?Math.round(64*a.strength):10)
  if(a.strength>.7)for(const h of living())if(h!==victim&&point(h).distanceTo(pos)<3)injury(h,22)
@@ -201,7 +204,7 @@ for(let j=0;j<16;j++){
  const a=j*Math.PI/8
  box(portal,2.28*Math.sin(a),.04,2.28*Math.cos(a),.64,.04,.045,violet,true).rotation.y=a+(j%2?.55:-.55)
 }
-function toggle(){third=!third;$('cam').textContent=third?'V · Hero':'V · FPS'}
+function toggle(){third=!third;$('cam').textContent=third?'V · Sau lưng':'V · FPS'}
 $('cam').onclick=toggle
 function openGate(){
  if(gate>0)return
@@ -211,7 +214,7 @@ function pose(dt,moving){
  hero.visible=third;hand.visible=!third
  hero.position.set(c.position.x,0,c.position.z);hero.rotation.y=yaw
  stride+=dt*10
- const active=gate>9,raise=gate>11.25
+ const active=gate>9,raise=gate>11.25||(raid&&quake.visible&&quake.userData.wait>.3)
  for(let i=0;i<2;i++){
  const walk=(i?1:-1)*Math.sin(stride)*.51*moving
  legs[i].rotation.x=walk
@@ -258,6 +261,151 @@ const team=[
 })
 const crown=new T.Group();hero.add(crown)
 for(let j=-2;j<=2;j++)box(crown,j*.09,1.91,0,.055,.22+Math.abs(j)*.07,.07,gold,true).rotation.z=-j*.22
+const scarlet=0xff3157
+const mantle=mesh(crown,new T.ConeGeometry(.56,1.42,6),0x75152f,0,1,.27)
+mantle.scale.z=.44
+for(const side of [-1,1]){
+ const horn=mesh(crown,new T.ConeGeometry(.105,.63,7),gold,.28*side,1.99,0)
+ horn.rotation.z=-.49*side
+ box(crown,.36*side,1.43,0,.35,.19,.46,0xa31939)
+}
+function field(radius,color,n=12){
+ const g=new T.Group();s.add(g);g.visible=false
+ g.add(ring(radius,color))
+ const disc=mesh(g,new T.CircleGeometry(radius,48),color,0,.018,0,true)
+ disc.rotation.x=-Math.PI/2;Object.assign(disc.material,{transparent:true,opacity:.12,depthWrite:false,side:T.DoubleSide})
+ const rim=mesh(g,new T.CylinderGeometry(radius,radius,.65,48,1,true),color,0,.35,0,true)
+ Object.assign(rim.material,{transparent:true,opacity:.18,depthWrite:false,side:T.DoubleSide})
+ for(let i=0;i<n;i++){
+ const a=i*2*Math.PI/n
+ box(g,Math.sin(a)*radius,.36,Math.cos(a)*radius,.028,.7,.028,color,true)
+ }
+ return g
+}
+const quake=field(5,scarlet),shade=field(3.4,0xbc30ff),guard=field(3.8,cyan),heal=field(4,0x49ff9e),rain=field(3,0x8fff50),storm=field(3.15,0xffae22),shield=field(1.1,scarlet)
+const zones=[quake,shade,guard,heal,rain,storm,shield]
+const drops=[]
+for(let i=0;i<15;i++){
+ const a=i*2.4,r=Math.sqrt(i/15)*2.9
+ drops.push(box(rain,r*Math.cos(a),4,r*Math.sin(a),.04,.85,.04,0x97ff65,true))
+}
+for(let i=0;i<5;i++){
+ const arc=mesh(storm,new T.TorusGeometry(2.65,.045,5,28,1.9),gold,0,.5+i*.25,0,true)
+ arc.rotation.set(Math.PI/2,.2,i*1.8)
+}
+const sig=mesh(shade,new T.RingGeometry(2.5,2.62,6),violet,0,.08,0,true);sig.rotation.x=-Math.PI/2
+const mark=mesh(s,new T.OctahedronGeometry(.23),violet,0,0,0,true)
+const cdName=['Z · Địa chấn','X · Bóng đêm','C · Giáp']
+let timers,taunt,curse,plates
+function cleanSkills(){
+ timers=[0,0,0];taunt=curse=plates=0;mark.visible=false
+ for(const z of zones){z.visible=false;z.userData.time=0;z.userData.wait=0;z.userData.pulse=0}
+ for(const h of team)h.turn=0
+ $('kit').hidden=!raid;$('effects').textContent=''
+}
+function place(g,pos,wait,duration){
+ g.position.set(pos.x,.018,pos.z);g.visible=true;g.scale.set(1,1,1)
+ Object.assign(g.userData,{wait,time:duration,pulse:0})
+}
+const inside=(g,pos,r)=>Math.hypot(pos.x-g.position.x,pos.z-g.position.z)<=r
+function cast(i){
+ if(!raid||!run||timers[i]>0)return
+ timers[i]=[6,7,11][i]
+ if(i===0)place(quake,c.position,1.3,.52)
+ if(i===1)place(shade,team[focus].model.position,1,.64)
+ if(i===2){plates=32;place(shield,c.position,0,4)}
+ tone([165,480,90][i],i===2?410:48,.65)
+}
+function hurt(n){
+ if(d>2.12)return
+ const absorb=Math.min(plates,n)
+ plates-=absorb
+ if(!plates)shield.visible=false
+ health=Math.max(0,health-(n-absorb));ouch=.2
+}
+function atlasTick(dt){
+ taunt-=dt;curse-=dt
+ if(!team[0].life){taunt=0;guard.visible=false}
+ if(taunt>0)focus=0
+ mark.visible=curse>0;mark.position.copy(c.position);mark.position.y=2.65;mark.rotation.y+=dt*5
+ for(let i=0;i<3;i++){
+ timers[i]-=dt
+ $('kit'+i).textContent=cdName[i]+(timers[i]>0?' '+timers[i].toFixed(1):'')
+ }
+ const status=[]
+ for(const z of zones){
+ if(!z.visible)continue
+ const a=z.userData,enemy=[rain,storm,guard,heal].includes(z)
+ const t=enemy&&gate>9?0:dt
+ if(z===shield){z.position.set(c.position.x,.02,c.position.z);status.push('Giáp '+plates)}
+ if(z===guard||z===storm){
+ const h=team[z===guard?0:1]
+ if(!h.life){z.visible=false;continue}
+ z.position.copy(h.model.position)
+ }
+ if(z===rain)drops.forEach((m,i)=>m.position.y=.5+((Math.max(0,a.wait)*6+a.time*7+i*1.4)%6))
+ z.rotation.y+=t*(z===storm?12:1.6)
+ if(a.wait>0){
+ a.wait-=t
+ z.scale.y=.45+Math.abs(Math.sin(a.wait*8))*.65
+ if(a.wait>0){
+ status.push((z===rain?'Mưa sao':z===quake?'Địa chấn':'Bóng đêm')+' '+a.wait.toFixed(1))
+ continue
+ }
+ if(z===quake||z===shade){
+ const darkHit=z===shade
+ for(const h of living())if(inside(z,h.model.position,darkHit?3.4:5)){
+ injury(h,darkHit?54:38)
+ h.stun=darkHit?1.25:.75;h.wind=0;h.zone.visible=false
+ impact(point(h),darkHit?violet:scarlet,1.5)
+ }
+ impact(z.position,darkHit?violet:scarlet,2);tone(130,24,.52)
+ }
+ }
+ a.time-=t;a.pulse-=t
+ if(a.pulse<=0&&t>0){
+ if(z===heal)for(const h of living())if(inside(z,h.model.position,4))h.life=Math.min(h.max,h.life+4)
+ if(z===rain&&inside(z,c.position,3))hurt(6)
+ if(z===storm&&inside(z,c.position,3.15))hurt(5)
+ a.pulse=z===heal?.6:.27
+ }
+ if(z===shade||z===quake)z.scale.y=1+Math.max(0,a.time)*8
+ if(a.time<=0){z.visible=false;if(z===shield)plates=0}
+ }
+ if(taunt>0)status.push('Khiêu khích')
+ if(curse>0)status.push('Ấn suy yếu')
+ if(guard.visible)status.push('Khiên đội')
+ if(heal.visible)status.push('Vòng hồi máu')
+ $('effects').textContent=status.join(' · ')
+}
+function executeHero(h,range){
+ const p=c.position,v=h.model.position,alt=h.turn++%2
+ if(h.i===0){
+ if(!alt){taunt=1.65;focus=0;if(range<3.2)hurt(8)}
+ else place(guard,v,0,3)
+ }
+ if(h.i===1){
+ if(!alt){
+ const dir=p.clone().sub(v);dir.y=0
+ v.addScaledVector(dir.normalize(),Math.min(2.6,Math.max(0,range-1.1)))
+ if(gap(h)<2.4)hurt(14)
+ impact(point(h),gold,1)
+ }else place(storm,v,0,1.05)
+ }
+ if(h.i===2){
+ if(!alt)shoot(true,0,0,h)
+ else place(rain,p,1.05,.8)
+ }
+ if(h.i===3){
+ if(!alt){
+ if(inside(h.zone,p,3)&&d<=2.12){curse=3.4;hurt(11);tone(320,90,.4)}
+ }else{
+ const ally=living().sort((a,b)=>a.life/a.max-b.life/b.max)[0]
+ place(heal,ally.model.position,0,2.8)
+ }
+ }
+}
+
 const point=h=>h.model.position.clone().add(new V(0,1.17,0))
 const gap=h=>Math.hypot(h.model.position.x-c.position.x,h.model.position.z-c.position.z)
 const living=()=>team.filter(h=>h.life>0)
@@ -266,12 +414,12 @@ function selectNext(){
  if(list.length)focus=list[(list.indexOf(team[focus])+1)%list.length].i
 }
 function setupTeam(){
- focus=0;boss.visible=!raid;crown.visible=raid
+ cleanSkills();focus=0;boss.visible=!raid;crown.visible=raid
  $('swap').hidden=!raid
- $('role').textContent=raid?'BOSS':'PHÁP SƯ'
+ $('role').textContent=raid?'DARK KNIGHT':'PHÁP SƯ'
  $('enemy').textContent=raid?'4 HERO · 450 HP':'THỦ HỘ VỰC SÂU'
  $('mode').textContent=raid?'Chuyển sang 1v1':'Chuyển sang 1v4'
- $('info').textContent=raid?'Bạn là Boss. WASD hoặc cần trái để di chuyển. Tự ngắm mục tiêu, F để đổi. Giữ Đánh hoặc giữ E rồi thả. Q đẩy lùi · R dừng thời gian · Space né. Dưới 50% máu, bạn bắn nhanh hơn.':help
+ $('info').textContent=raid?'WASD hoặc cần trái để đi · F đổi đích · Giữ Đánh hoặc E rồi thả. Z gây địa chấn sau 1,3 giây. X đánh dấu vùng dưới chân Hero, nổ sau 1 giây. C hấp thụ 32 sát thương. Q đẩy lùi · R dừng thời gian · Space né.':help
  for(const h of team){
  h.life=h.max;h.timer=1.3+h.i*.53;h.wind=0;h.stun=0
  h.model.position.set([-2,2,-5,5][h.i],0,h.i<2?-1:-5)
@@ -284,6 +432,8 @@ function setupTeam(){
 }
 function injury(h,damage,push=false){
  if(h.life<=0)return
+ if(curse>0)damage=Math.round(damage*.65)
+ if(guard.visible&&inside(guard,h.model.position,3.8))damage=Math.round(damage*.55)
  h.life=Math.max(0,h.life-damage)
  if(push){
  const v=h.model.position.clone().sub(c.position);v.y=0
@@ -291,6 +441,8 @@ function injury(h,damage,push=false){
  h.wind=0;h.stun=.65;h.timer=Math.max(.8,h.timer);h.zone.visible=false
  }
  if(!h.life){
+ if(h.i===0){taunt=0;guard.visible=false}
+ if(h.i===1)storm.visible=false
  impact(point(h),h.color,1.5);h.model.visible=h.bar.visible=h.zone.visible=false
  if(focus===h.i)selectNext()
  }
@@ -306,12 +458,7 @@ function raidAI(dt){
  h.wind-=dt
  if(h.wind<=0){
  h.zone.visible=false
- if(h.i===2)shoot(true,0,0,h)
- else{
- const hit=h.i===3?Math.hypot(p.x-h.zone.position.x,p.z-h.zone.position.z)<3:range<h.range+.95
- if(hit&&d<=2.12){health=Math.max(0,health-[11,15,0,18][h.i]);ouch=.26}
- impact(h.i===3?h.zone.position:point(h),h.color,1)
- }
+ executeHero(h,range)
  h.timer=h.period
  }
  }else{
@@ -324,7 +471,7 @@ function raidAI(dt){
  if(apart.length()<1.55)v.addScaledVector(apart.normalize(),dt*2.5)
  }
  v.clampScalar(-11,11)
- if(h.timer<=0&&(range<=h.range+.55||h.i>=2)){
+ if(h.timer<=0&&(range<=(h.i===1&&h.turn%2===0?4.4:h.range+.55)||h.i>=2)){
  h.wind=h.i===3?1.25:.68
  h.zone.visible=true;h.zone.position.copy(h.i===3?p:v);h.zone.position.y=.05
  }
@@ -341,10 +488,10 @@ function raidAI(dt){
  h.fill.scale.y=focus===h.i?1.75:1
  }
 }
-$('swap').onclick=selectNext
+$('swap').onclick=()=>{if(taunt<=0)selectNext()}
 $('mode').onclick=()=>{
  raid=!raid;reset();pose(0,0)
- $('title').textContent=raid?'Boss vs 4 Hero':'Atlas Solo · Hero'
+ $('title').textContent=raid?'Dark Knight · 1v4':'Atlas Solo · Hero'
  $('start').textContent='Vào trận'
 }
 
@@ -364,12 +511,13 @@ $('start').onclick=()=>{if(window.AudioContext){audio??=new AudioContext();audio
 $('pause').onclick=()=>stop('Tạm dừng')
 onblur=()=>{if(run)stop('Tạm dừng')}
 function dist(){return Math.hypot(c.position.x-boss.position.x,c.position.z-boss.position.z)}
-function skill(){if(q<=0){q=5;tone(230,38,.5);if(raid){for(const h of living())if(gap(h)<6)injury(h,40,true)}else if(dist()<6){hp-=48;flash=.18}}}
+function skill(){if(q<=0){q=5;tone(230,38,.5);if(raid){for(const h of living())if(gap(h)<6)injury(h,30,true)}else if(dist()<6){hp-=48;flash=.18}}}
 function evade(){if(d<=0)d=2.4}
 onkeydown=e=>{if(!run)return;keys[e.code]=1;if(e.repeat)return
+ if(['KeyZ','KeyX','KeyC'].includes(e.code))cast(['KeyZ','KeyX','KeyC'].indexOf(e.code))
  if(e.code==='Escape')stop('Tạm dừng')
  if(e.code==='KeyE')beginCharge()
- if(e.code==='KeyF'&&raid)selectNext()
+ if(e.code==='KeyF'&&raid&&taunt<=0)selectNext()
  if(e.code==='KeyR')openGate()
  if(e.code==='KeyV')toggle()
  if(e.code==='KeyQ')skill()
@@ -387,6 +535,7 @@ function move(e){
 onpointerdown=e=>{
  if(!run)return
  const id=e.pointerId
+ if(/^kit[012]$/.test(e.target.id)){cast(Number(e.target.id[3]));return}
  switch(e.target.id){
  case 'charge':beginCharge();e.target.setPointerCapture(id);break
  case 'pad':pad=id;move(e);break
@@ -426,7 +575,7 @@ function tick(dt){
  c.rotation.set(pitch,yaw,0,'YXZ')
  const rage=raid?health<=50:hp<=160
  gate-=dt;pose(dt,Math.min(1,Math.hypot(x,z)))
- if(raid)raidAI(dt);else if(gate<=9){if(wind>0){
+ if(raid){atlasTick(dt);raidAI(dt)}else if(gate<=9){if(wind>0){
  wind-=dt
  if(wind<=0&&d<=2.12&&Math.hypot(p.x-zone.position.x,p.z-zone.position.z)<(wide?5:3.4)){
  health=Math.max(0,health-(wide?32:22));ouch=.3
@@ -446,7 +595,7 @@ function tick(dt){
  if((tapped||fire!=null)&&cd<=0&&charge===null){tapped=false;cd=raid?(rage?.28:.39):.32;shoot(false)}
  core.material.color.set(flash>0?0xffffff:red)
  combat(dt,rage)
- wave.visible=q>4.6;wave.position.set(p.x,.04,p.z);wave.scale.setScalar(Math.max(.01,(5-q)*15))
+ wave.material.color.set(raid?0xff7722:cyan);wave.visible=q>4.6;wave.position.set(p.x,.04,p.z);wave.scale.setScalar(Math.max(.01,(5-q)*15))
  $('warn').textContent=wind>0?'NÉ NGAY · '+wind.toFixed(1)+' s':Math.abs(target.x)>-target.z*c.aspect*.72?(target.x>0?'BOSS →':'← BOSS'):rage?'CUỒNG NỘ':''
  $('aim').style.color=lock?'#ff9263':'white'
  $('veil').style.boxShadow=ouch>0?'inset 0 0 90px #ff4122':d>2.12?'inset 0 0 60px teal':''
@@ -455,7 +604,7 @@ function tick(dt){
  const h=team[focus]
  $('enemy').textContent=living().length+' HERO · '+h.name+' '+h.life+'/'+h.max
  $('enemy').style.color='#'+h.color.toString(16).padStart(6,'0')
- $('warn').textContent=gate>9?'THỜI KHÔNG':living().some(o=>o.wind>0)?'NÉ NGAY':rage?'CUỒNG NỘ':''
+ $('warn').textContent=gate>9?'THỜI KHÔNG':living().some(o=>o.wind>0)?living().filter(o=>o.wind>0).map(o=>[['Khiêu khích','Khiên đội'],['Lướt chém','Bão kiếm'],['Tích lực','Mưa sao'],['Ấn suy yếu','Vòng hồi máu']][o.i][o.turn%2]).join(' · '):rage?'CUỒNG NỘ':''
  }else $('enemy').style.color='white'
  $('hp').style.width=Math.max(0,hp/(raid?4.5:3.2))+'%';$('life').style.width=health+'%';$('num').textContent=health
  $('burst').textContent=q>0?q.toFixed(1)+' s':'Q · Sóng'
