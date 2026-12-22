@@ -63,6 +63,12 @@ Prove the complete path from a physical action on an ESP32 prop to a game event 
 - Final enclosure, switches, connectors, and physical safety.
 - Reliable radio range around people, costumes, props, and nearby WiFi networks.
 
+## Shooter feel — revision 0.15.1
+
+- Shooter firmware (bow core and handheld IR emitter) drives an optional WS2812B 8-LED charge bar (GPIO12 through a 74AHCT125) and a vibration motor (GPIO13 through a 2N2222A): amber fill while drawing, cyan at READY, a light run on FIRE, 60 ms buzz on FIRE, 180 ms on `v`.
+- The bench page sends `v` to the shooter on every confirmed hit. Identity lines add `bar=12 buzz=13`.
+- Digital twin PASS with the feel code running: 31 checks, campaign still 100/100 bow + 100/100 hit at ~107 ms. Real colours, current and motor strength are not proven.
+
 ## Prop teardown — revision 0.15
 
 - Teardown READY for all six props: service-order steps drive the 3D twin (slide-out, focus glow, close-up camera) and a panel with every component's job, check, unit price range, gate tag and Shopee search link; totals per step, running and whole prop; `.md` export.

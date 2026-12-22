@@ -67,6 +67,8 @@
       const pins = {};
       if (fields.hall) pins.hall = Number(fields.hall);
       if (fields.ir) pins.irTx = Number(fields.ir);
+      if (fields.bar) pins.bar = Number(fields.bar);     // optional WS2812B charge bar
+      if (fields.buzz) pins.buzz = Number(fields.buzz);  // optional vibration motor
       if (fields.zones) for (const [zone, pin] of fields.zones.split(",").map(pair => pair.split(":"))) pins[zone] = Number(pin);
       return { type: identity[1] === "READY" ? "ready" : "info", version: Number(identity[2]), deviceId, kind, pins,
         hallRest: fields.hallRest == null ? null : Number(fields.hallRest), start: fields.start == null ? null : Number(fields.start), ready: fields.ready == null ? null : Number(fields.ready) };
@@ -121,6 +123,9 @@
     while ($("#benchSerialLog").children.length > 40) $("#benchSerialLog").lastChild.remove();
   };
   const judge = createBenchJudge((campaign, outcome, latencyMs, note) => {
+    // A confirmed hit buzzes the shooter's vibration motor (firmware command 'v'); boards
+    // without the motor ignore it.
+    if (campaign === "hit" && outcome === "pass" && boards.bow) send(boards.bow, "v");
     const ok = evidence()?.recordTrial(campaign, outcome, latencyMs, note, "serial");
     log(`${campaign.toUpperCase()} ${outcome.toUpperCase()}${latencyMs != null ? ` ${Math.round(latencyMs)} ms` : ""} · ${note}`, !ok || outcome !== "pass");
     if (!ok) log(copy[lang()].locked, true);

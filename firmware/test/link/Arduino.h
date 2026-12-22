@@ -3,6 +3,7 @@
 // the Arc Bow's blocking IR packet really advances time, and receiver edges scheduled by the
 // channel model fire their interrupt handlers at the exact µs they occur.
 #pragma once
+#include <algorithm>
 #include <cmath>
 #include <cstdarg>
 #include <cstdint>
@@ -74,7 +75,18 @@ inline void delay(uint32_t ms) { mock::advance(static_cast<uint64_t>(ms) * 1000u
 inline void delayMicroseconds(uint32_t value) { mock::advance(value); }
 inline void pinMode(uint8_t pin, uint8_t mode) { if (mode == INPUT_PULLUP && !mock::pins().count(pin)) mock::pins()[pin] = HIGH; }
 inline int digitalRead(uint8_t pin) { return mock::pins().count(pin) ? mock::pins()[pin] : HIGH; }
-inline void digitalWrite(uint8_t pin, int level) { mock::pins()[pin] = level; }
+namespace mock {
+struct PinChange {
+  uint8_t pin;
+  int level;
+  uint64_t atUs;
+};
+inline std::vector<PinChange> &pinLog() { static std::vector<PinChange> value; return value; }
+}  // namespace mock
+inline void digitalWrite(uint8_t pin, int level) {
+  mock::pins()[pin] = level;
+  mock::pinLog().push_back(mock::PinChange{pin, level, mock::us()});
+}
 inline int analogRead(uint8_t pin) { return mock::analog().count(pin) ? mock::analog()[pin] : 0; }
 inline void analogReadResolution(int) {}
 inline uint8_t digitalPinToInterrupt(uint8_t pin) { return pin; }
