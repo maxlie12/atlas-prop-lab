@@ -36,12 +36,25 @@ Both firmwares answer single characters over serial. Replies are text lines that
 
 | Board | Send | Reply |
 | --- | --- | --- |
-| Bow | `?` | `ATLAS_PROP_INFO v1 archer-bow-01 hall=4 ir=5 hallRest=2048 start=150 ready=600` |
+| Bow | `?` | `ATLAS_PROP_INFO v1 archer-bow-01 hall=4 ir=5 hallRest=2048 start=150 ready=600 bar=12 buzz=13` |
 | Bow | `h` | toggles `ATLAS_HALL raw=… rest=… dev=… state=rest\|drawing\|ready` at 10 Hz |
 | Bow | `r` | re-measures the rest level (refused with `ATLAS_HALL_REST busy` while drawn) and answers with `ATLAS_PROP_INFO` |
+| Bow | `v` | hit buzz, 180 ms on the vibration motor; the bench page sends it on every confirmed hit. No reply |
+| Bow | `t` | feel test at rest: sweeps the LED stick green once and buzzes 100 ms. Ignored while drawn. No reply |
 | Armour | `?` | `ATLAS_PROP_INFO v1 impact-armour-01 zones=left:6,chest:7,right:8` |
 
 `ATLAS_PROP_INFO` is an answer, not a reboot: only `ATLAS_PROP_READY` (printed once at boot) resets a device's sequence state.
+
+## Feel parts (optional, after the first bench pass)
+
+The shooter firmware (the bow core and the handheld IR emitter run the same `firmware/arc-bow`) also drives two optional parts. Nothing changes if they are not connected, so add them only once campaign 01 passes.
+
+| Part | Wiring | Behaviour |
+| --- | --- | --- |
+| WS2812B stick, 8 LEDs | 5V → stick 5V, GND → GND, GPIO12 → one 74AHCT125 buffer (OE to GND, VCC 5V) → 330 Ω → DIN; 1000 µF across the stick's 5V/GND | Fills 1–7 LEDs in amber as the draw deepens, all 8 turn cyan at DRAW_READY, a white light runs from the hand to the front after FIRE, then dark. Brightness is capped at 48/255 for USB power |
+| Coin vibration motor | GPIO13 → 1 kΩ → 2N2222A base; emitter → GND; motor between 3V3 and collector; a 1N4148/1N4007 across the motor (stripe to 3V3) | 60 ms buzz on FIRE (about the IR packet), 180 ms on `v` when the armour confirms the hit |
+
+The twin checks the feel too: fill order, READY colour, the chase, the dark stick after a let-down, buzz lengths, `t`, and that the stick never refreshes faster than 50 Hz apart from the FIRE and test frames. It does not check real colours, LED current or how strong the motor feels.
 
 ## Digital twin (before the parts arrive)
 

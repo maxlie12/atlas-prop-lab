@@ -70,7 +70,7 @@ vm.runInContext(read("dist/bench-serial.js"), context);
 const { createBenchJudge, HIT_WINDOW_MS } = context.window.ATLAS_BENCH_JUDGE;
 // ---- The web board check must understand what the real firmware prints -----------------
 const { parseBenchText, pinMismatches } = context.window.ATLAS_BENCH_JUDGE;
-const expectedPins = { bow: { hall: 4, irTx: 5 }, armour: { left: 6, chest: 7, right: 8 } };
+const expectedPins = { bow: { hall: 4, irTx: 5, bar: 12, buzz: 13 }, armour: { left: 6, chest: 7, right: 8 } };
 let identities = 0, hallLines = 0;
 for (const { device, text } of records) {
   if (!text.startsWith("ATLAS_")) continue;

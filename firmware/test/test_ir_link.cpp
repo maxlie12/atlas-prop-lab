@@ -7,6 +7,7 @@
 // This proves the two firmwares agree on timing and framing. It does NOT prove IR range,
 // ambient-light immunity, LED current or the real receiver's behaviour — only the bench does.
 #include "Arduino.h"
+#include "Adafruit_NeoPixel.h"
 #include <algorithm>
 #include <random>
 
@@ -305,6 +306,115 @@ int main() {
   std::printf("CAMPAIGN END\n");
   check("campaign: 100 draws -> 100 FIRE", fires == 100);
   check("campaign: 100 FIRE -> 100 SHOT_SEEN", seen == 100);
+
+  // ---- Feel: WS2812B charge bar and vibration motor ---------------------------------------
+  // The stick and motor are optional parts on the same shooter firmware; these checks run the
+  // real code against the NeoPixel and pin stand-ins. They say nothing about real LED colour,
+  // current or motor strength.
+  {
+    const uint32_t Amber = Adafruit_NeoPixel::Color(255, 120, 0), Cyan = Adafruit_NeoPixel::Color(0, 200, 255);
+    const uint32_t White = Adafruit_NeoPixel::Color(255, 255, 255), Green = Adafruit_NeoPixel::Color(0, 255, 80);
+    auto lit = [](const PixelFrame &f) { return static_cast<int>(std::count_if(f.pixels.begin(), f.pixels.end(), [](uint32_t c) { return c != 0; })); };
+    auto dark = [&](const PixelFrame &f) { return lit(f) == 0; };
+    auto buzzSpans = [](size_t from) {  // [start, end] µs of each HIGH on the motor pin since `from`
+      std::vector<std::pair<uint64_t, uint64_t>> spans;
+      const auto &log = mock::pinLog();
+      for (size_t i = from; i < log.size(); i++) {
+        if (log[i].pin != bow::Pins::Buzz) continue;
+        if (log[i].level == HIGH && (spans.empty() || spans.back().second != 0)) spans.push_back({log[i].atUs, 0});
+        else if (log[i].level == LOW && !spans.empty() && spans.back().second == 0) spans.back().second = log[i].atUs;
+      }
+      return spans;
+    };
+    check("feel: the stick is started at brightness 48 of 255", bow::bar.begun() && bow::bar.getBrightness() == 48 && bow::bar.numPixels() == 8);
+    check("feel: identity reports the stick and motor pins", lastText("bow").find("bar=12 buzz=13") != std::string::npos ||
+          (bow::Serial.type("?"), run(5), lastText("bow").find("bar=12 buzz=13") != std::string::npos));
+    take();
+    run(500);
+
+    // A slow full draw: the stick fills 1..7 in amber, all 8 turn cyan at READY, then on FIRE a
+    // white light runs from the hand (LED 0) to the front (LED 7) and the stick goes dark.
+    size_t frames = mock::pixelFrames().size(), pins = mock::pinLog().size();
+    channel.lit = {armour::Pins::ReceiverChest};
+    for (int step = 1; step <= 40; step++) { hall(Rest + 750 * step / 40); run(25); }
+    run(600);
+    const size_t readyFrames = mock::pixelFrames().size();
+    hall(Rest);
+    run(500);
+    const auto got = take();
+    const auto &all = mock::pixelFrames();
+    std::vector<int> fill;
+    bool amberOnly = true;
+    for (size_t i = frames; i < readyFrames; i++) {
+      if (std::all_of(all[i].pixels.begin(), all[i].pixels.end(), [&](uint32_t c) { return c == Cyan; })) break;
+      fill.push_back(lit(all[i]));
+      for (uint32_t c : all[i].pixels) if (c != 0 && c != Amber) amberOnly = false;
+    }
+    check("feel: drawing fills the stick in amber one LED at a time (1..7); the 8th lights with READY",
+          fill.size() >= 6 && fill.front() == 1 && fill.back() == 7 && amberOnly && std::is_sorted(fill.begin(), fill.end()));
+    check("feel: READY turns all 8 LEDs cyan and holding READY sends no extra frames",
+          readyFrames > frames && std::all_of(all[readyFrames - 1].pixels.begin(), all[readyFrames - 1].pixels.end(), [&](uint32_t c) { return c == Cyan; }) &&
+          std::count_if(all.begin() + static_cast<long>(frames), all.begin() + static_cast<long>(readyFrames), [&](const PixelFrame &f) { return f.pixels[0] == Cyan; }) == 1);
+    std::vector<int> heads;
+    for (size_t i = readyFrames; i < all.size(); i++) {
+      const auto it = std::find(all[i].pixels.begin(), all[i].pixels.end(), White);
+      if (it != all[i].pixels.end()) heads.push_back(static_cast<int>(it - all[i].pixels.begin()));
+    }
+    check("feel: FIRE runs a white light from LED 0 to LED 7, then the stick goes dark",
+          !heads.empty() && heads.front() == 0 && heads.back() == 7 && std::is_sorted(heads.begin(), heads.end()) && dark(all.back()));
+    auto spans = buzzSpans(pins);
+    const bool fired = got.size() == 4 && got[2].rfind("bow:FIRE#", 0) == 0 && got[3].rfind("armour:SHOT_SEEN#", 0) == 0;
+    check("feel: the shot still fires and lands with the stick and motor running", fired);
+    check("feel: FIRE gives one short buzz lasting about the IR packet (60-80 ms)",
+          spans.size() == 1 && spans[0].second > spans[0].first && spans[0].second - spans[0].first >= 60000 && spans[0].second - spans[0].first <= 80000);
+
+    // The bench page sends 'v' when the armour confirms the shot: one longer buzz.
+    pins = mock::pinLog().size();
+    bow::Serial.type("v");
+    run(400);
+    spans = buzzSpans(pins);
+    check("feel: 'v' gives one hit buzz of about 180 ms", spans.size() == 1 && spans[0].second - spans[0].first >= 179000 && spans[0].second - spans[0].first <= 182000);
+
+    // A partial draw let down before READY: amber, then dark, with no shot and no buzz.
+    frames = mock::pixelFrames().size(); pins = mock::pinLog().size();
+    for (int step = 1; step <= 10; step++) { hall(Rest + 400 * step / 10); run(30); }
+    run(200);
+    for (int step = 9; step >= 0; step--) { hall(Rest + 400 * step / 10); run(30); }
+    run(300);
+    expect("feel: a let-down still sends no FIRE", {"bow:DRAW_START#" + std::to_string(bow::shotId)});
+    bool sawAmber = false;
+    for (size_t i = frames; i < mock::pixelFrames().size(); i++) if (lit(mock::pixelFrames()[i]) > 0) sawAmber = true;
+    check("feel: a let-down lights amber, then clears without a buzz", sawAmber && dark(mock::pixelFrames().back()) && buzzSpans(pins).empty());
+
+    // 't' sweeps the stick in green and buzzes once at rest, and is ignored mid-draw.
+    frames = mock::pixelFrames().size(); pins = mock::pinLog().size();
+    bow::Serial.type("t");
+    run(1200);
+    int greenMax = 0;
+    for (size_t i = frames; i < mock::pixelFrames().size(); i++) {
+      const auto &f = mock::pixelFrames()[i];
+      if (std::all_of(f.pixels.begin(), f.pixels.end(), [&](uint32_t c) { return c == 0 || c == Green; })) greenMax = std::max(greenMax, lit(f));
+    }
+    spans = buzzSpans(pins);
+    check("feel: 't' sweeps all 8 LEDs green and buzzes 100 ms at rest",
+          greenMax == 8 && dark(mock::pixelFrames().back()) && spans.size() == 1 && spans[0].second - spans[0].first >= 99000 && spans[0].second - spans[0].first <= 102000);
+    hall(Rest + 300);
+    run(100);
+    frames = mock::pixelFrames().size(); pins = mock::pinLog().size();
+    bow::Serial.type("t");
+    run(200);
+    bool green = false;
+    for (size_t i = frames; i < mock::pixelFrames().size(); i++) for (uint32_t c : mock::pixelFrames()[i].pixels) if (c == Green) green = true;
+    check("feel: 't' is ignored while drawing", !green && buzzSpans(pins).empty());
+    hall(Rest);
+    run(300);
+    take();
+
+    // The stick never refreshes faster than 50 Hz apart from the forced FIRE/test frames.
+    int fast = 0;
+    for (size_t i = 1; i < all.size(); i++) if (all[i].atUs - all[i - 1].atUs < 19000) fast++;
+    check("feel: almost every stick refresh is at least 20 ms after the last", fast <= 4);
+  }
 
   std::printf("RESULT %s\n", failures ? "FAIL" : "PASS");
   return failures ? 1 : 0;
